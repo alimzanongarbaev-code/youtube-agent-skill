@@ -92,7 +92,11 @@ Anything that claims to run your channel unattended should be read with that dis
 real short-form hooks (the first 15 seconds of auto-captions, top-8 and bottom-8 by views across
 five channels). It separates deliberately bad hooks from real ones well. It separates a given
 creator's hits from their own misses barely at all. A low score is a reason to look again; a high
-score is not a promise.
+score is not a promise. In Kazakh it has not been calibrated at all: use it to compare your own hooks,
+not as a grade.
+
+**Kazakh works in the text tools.** The title linter, the hook panel, the edit list and the chapters read
+Kazakh as well as English, endings included. The word lists are a first version, so check the output.
 
 **The formula classifier is about the words, not the result.** When `/yt-viral` says a title used
 The Statistic, that is a judgement about the title you can see, not a claim about why the video got

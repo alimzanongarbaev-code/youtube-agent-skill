@@ -30,6 +30,9 @@ vocabulary shifts across them. The titles it emits are the topic words, and they
 chapter called "Thumbnails Titles Packaging" is a placeholder. Rewrite each one as the promise of
 that section, in the user's voice, three to five words.
 
+In Kazakh the tool counts видео, видеоны and видеолар as one topic word. The draft titles are still bare
+words, so they need the same rewrite.
+
 Chapters are also a retention diagnostic: if a section cannot be named in five words, it is two
 sections or it is filler.
 

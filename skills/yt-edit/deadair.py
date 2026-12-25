@@ -6,16 +6,20 @@
 
 Finds three things and prints the cuts as a list you can act on, newest problem first:
   DEAD    gaps between spoken cues longer than the floor
-  FILLER  cues that are only filler ("um", "so yeah", "basically")
+  FILLER  cues that are only filler ("um", "so yeah", "basically"; "жаңағы", "яғни", "ну вот")
   REPEAT  a sentence restarted - the second take of the same opening
 
 WHAT IT DOES NOT DO. It does not cut the file. It prints an EDL, the total it would remove, and the
 runtime you would land on, and you apply it in whatever editor you use. Nothing here touches media.
 """
-import json, os, re, sys
+import json, os, re, sys, unicodedata
 
 FILLER_ONLY = re.compile(r"^[\s,.-]*((um+|uh+|er+|ah+|so|okay|ok|right|yeah|like|anyway|basically|"
-                         r"actually|you know|i mean|let me see|hold on)[\s,.-]*)+$", re.I)
+                         r"actually|you know|i mean|let me see|hold on|"
+                         # Kazakh, and the Russian fillers that turn up in Kazakh speech
+                         r"э+м*|м{2,}|а{2,}|ы{2,}|жаңағы|әлгі|яғни|сонымен|жарайды|жақсы|иә|негізі|"
+                         r"жалпы|қалай айтсам|былайша айтқанда|"
+                         r"ну|вот|так|короче|типа|значит|как бы|в общем)[\s,.-]*)+$", re.I)
 
 def parse_ts(s):
     s = s.strip().replace(",", ".")
@@ -23,7 +27,7 @@ def parse_ts(s):
     return int(p[0]) * 3600 + int(p[1]) * 60 + float(p[2]) if len(p) == 3 else int(p[0]) * 60 + float(p[1])
 
 def load(path):
-    raw = open(path, encoding="utf-8", errors="replace").read()
+    raw = unicodedata.normalize("NFC", open(path, encoding="utf-8", errors="replace").read())
     if path.endswith(".json"):
         d = json.loads(raw)
         segs = d.get("segments", d if isinstance(d, list) else [])
@@ -38,7 +42,7 @@ def load(path):
             cur[2].append(line.strip())
     return [(a, b, " ".join(t)) for a, b, t in cues if t]
 
-def norm(t): return re.sub(r"[^a-z ]", "", t.lower()).split()
+def norm(t): return re.sub(r"[^\w ]|[\d_]", "", t.lower()).split()
 
 def main():
     a = sys.argv[1:]
