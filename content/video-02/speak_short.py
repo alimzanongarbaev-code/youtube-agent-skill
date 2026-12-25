@@ -35,7 +35,7 @@ if len(sys.argv) > 6:
             def q(c): i = int((c - .06) * SR); e = np.convolve(REC[i:i + int(.12 * SR)] ** 2, np.ones(400) / 400, 'same'); return i + int(e[200:-200].argmin()) + 200
             y = REC[q(a):q(b)].copy(); k = np.linspace(0, 1, SR // 125); y[:len(k)] *= k; y[-len(k):] *= k[::-1]; o.append(y)
         return np.concatenate(o)
-    def cartoon(x, pitch=1.62, form=1.18):
+    def cartoon(x, pitch=2.05, form=1.30):
         x = x.astype(np.float64); f0, tt = pw.harvest(x, SR, f0_floor=60, f0_ceil=350); sp = pw.cheaptrick(x, f0, tt, SR); ap = pw.d4c(x, f0, tt, SR); m = np.exp(np.log(f0[f0 > 0]).mean()); f0 = np.where(f0 > 0, m * pitch * (np.maximum(f0, 1) / m) ** 1.15, 0)
         n = sp.shape[1]; c = np.clip(np.arange(n) / form, 0, n - 1); i = c.astype(int); w = c - i; j = np.minimum(i + 1, n - 1); g = lambda a: np.ascontiguousarray(a[:, i] * (1 - w) + a[:, j] * w); return pw.synthesize(f0, g(sp), g(ap), SR)
 def trim(x):
