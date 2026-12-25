@@ -1,7 +1,8 @@
 # The YouTube agent skill
 
-Eleven Claude skills that run a YouTube channel. Free, MIT, no signup, no API key, nothing to
-connect.
+Twelve Claude skills that run a YouTube channel. Free, MIT, no signup, no API key,
+nothing to connect. The twelfth, `/yt-higgsfield`, makes thumbnails and simple clips for free too, and
+only touches a paid Higgsfield account if you ask for it by name.
 
 One of them writes your script off 21 hook formulas and scores the hook before you waste a take on
 it. One lints the title and the thumbnail as a single pairing, because writing them separately is
@@ -11,7 +12,7 @@ transcript into an edit decision list. One finds the Shorts already hiding insid
 goes and finds what is working in your niche and ranks it by how far each video beat its own
 channel, not by how big the channel is.
 
-**Nothing gets published until you do it.** These skills write. You upload.
+**Nothing gets published until you do it.** These skills write and draw. You upload.
 
 ## Install
 
@@ -47,7 +48,7 @@ Then spend ten minutes on [`templates/voice.md`](templates/voice.md). Copy it to
 my voice.md from these". Every skill reads that file. It matters more here than anywhere else,
 because you have to say the words out loud.
 
-## The eleven
+## The twelve
 
 | command | what it does |
 | --- | --- |
@@ -62,6 +63,7 @@ because you have to say the words out loud.
 | `/yt-seo` | The description, the tags that are worth having, and the three queries this should win. |
 | `/yt-chapters` | Chapters from a transcript, validated against YouTube's own rules so they render. |
 | `/yt-audit` | The whole channel, ending in ONE fix rather than twenty. |
+| `/yt-higgsfield` | Thumbnails, B-roll and Shorts shots, free by default. Paid Higgsfield only when you ask for it, with the cost shown first. |
 
 ## The six tools
 
@@ -90,7 +92,11 @@ Anything that claims to run your channel unattended should be read with that dis
 real short-form hooks (the first 15 seconds of auto-captions, top-8 and bottom-8 by views across
 five channels). It separates deliberately bad hooks from real ones well. It separates a given
 creator's hits from their own misses barely at all. A low score is a reason to look again; a high
-score is not a promise.
+score is not a promise. In Kazakh it has not been calibrated at all: use it to compare your own hooks,
+not as a grade.
+
+**Kazakh works in the text tools.** The title linter, the hook panel, the edit list and the chapters read
+Kazakh as well as English, endings included. The word lists are a first version, so check the output.
 
 **The formula classifier is about the words, not the result.** When `/yt-viral` says a title used
 The Statistic, that is a judgement about the title you can see, not a claim about why the video got
@@ -98,6 +104,11 @@ its views.
 
 **`/yt-viral` reads, it does not scrape.** Public listings only. It never logs in as you and never
 touches your credentials.
+
+**`/yt-higgsfield` is free until you say otherwise.** It builds the frame itself or uses the free tiers
+behind [freellmapi](https://github.com/tashfeenahmed/freellmapi) if you run it. Built frames are
+graphics and your own photos, not AI photography, and free tiers run out. Higgsfield costs credits, so
+it needs you to ask for it and then to say yes to an estimate.
 
 **Tags barely matter** and this pack says so instead of selling you a tag generator.
 
