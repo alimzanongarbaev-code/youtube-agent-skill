@@ -2,7 +2,8 @@
 const fs = require('fs'), { spawn } = require('child_process'), { chromium } = require('playwright');
 const dir = process.argv[2], D = JSON.parse(fs.readFileSync(`${dir}/timing.json`)), FPS = 15;
 const span = name => { const i = D.chapters.findIndex(c => c[1].startsWith(name)); return [D.chapters[i][0], D.chapters[i + 1]?.[0] ?? D.total]; };
-const jobs = [['video-02', 0, D.total, true], ['short-1-otirik', ...span('ӨТІРІК'), false], ['short-2-zhumys', ...span('МЕНІҢ'), false], ['short-3-aldau', ...span('AI-МЕН'), false]];
+const jobs = [['video-02', 0, D.total, true], ['short-1-otirik', ...span('ӨТІРІК'), false], ['short-2-zhumys', ...span('МЕНІҢ'), false], ['short-3-aldau', ...span('AI-МЕН'), false],
+  ...[['4-kimsin','СЕН'],['5-sezim','СЕЗІМ'],['6-qupiya','ҚҰПИЯ'],['7-qazaqsha','ҚАЗАҚША'],['8-almaidy','НЕ ІСТЕЙ'],['9-kenes','КЕҢЕС']].map(([n, c]) => ['more-' + n, ...span(c), false])];
 (async () => {
   const b = await chromium.launch(), p = await b.newPage();
   await p.setContent('<canvas id=c></canvas><div style="font-family:Inter;font-weight:900">ҚӘ</div>'); await p.evaluate(() => document.fonts.ready);
