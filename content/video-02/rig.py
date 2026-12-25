@@ -6,7 +6,7 @@ from multiprocessing import Pool
 from PIL import Image, ImageDraw, ImageFont
 cv2.setNumThreads(1)
 DIR, IMG, MASK, CH, TITLE, OUT = sys.argv[1:7]
-W, H, FPS = 1080, 1920, 24
+W, H, FPS = 1080, 1920, int(os.environ.get('FPS', 24))
 FONT = '/usr/share/fonts/opentype/inter/Inter-Black.otf'
 ss = lambda x, a=0., b=1.: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 

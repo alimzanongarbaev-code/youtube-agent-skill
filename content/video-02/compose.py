@@ -5,10 +5,22 @@ python compose.py video <dir> <hero.png> <mask.png> <out.mp4> [--still sec,sec]
 import sys, json, os, subprocess, tempfile, wave
 MODE, DIR, IMG, MASK = sys.argv[1:5]; OUT = sys.argv[5] if MODE == 'video' else ''; ARGS = sys.argv[:]
 sys.argv = ['rig.py', DIR, IMG, MASK, 'SHORT', 'x', 'x']
+os.environ['FPS'] = '30'
 import rig as r, numpy as np, cv2
 from rig import np, ss, pop, W, H, FPS, N, LINES, Image, ImageDraw, ImageFont
 from multiprocessing import Pool
 HOOK = (('AI ', 'өтірік айта ма?'), 'Өзінен сұрадым'); PX = 620            # PX: size of the small mascot render
+def lips():                                       # mouth shape from the letters of each word at its real time
+    V = {**dict.fromkeys('аәяё', (1., 1.06)), **dict.fromkeys('еэ', (.72, 1.12)), **dict.fromkeys('іиы', (.5, 1.14)), **dict.fromkeys('оө', (.8, .74)), **dict.fromkeys('ұүую', (.45, .66)), **dict.fromkeys('мбп', (0., 1.)), **dict.fromkeys('фв', (.12, 1.)), **dict.fromkeys('сзшжщчцтднл', (.24, 1.05)), **dict.fromkeys('рйкгқғңх', (.34, 1.))}
+    K = 4; n = N * K; o, d = np.zeros(n), np.ones(n)
+    for l in LINES:
+        for q in l['says']:
+            for w, a, b in q['words']:
+                c = [x for x in w.lower() if x in V]; z = np.array([1.7 if x in 'аәяёеэіиыоөұүую' else 1. for x in c]); e = np.concatenate([[0], np.cumsum(z)]) / max(z.sum(), 1)
+                for x, u, v in zip(c, e, e[1:]): i, j = [int((a + (b - a) * k - .035) * FPS * K) for k in (u, v)]; o[max(i, 0):j], d[max(i, 0):j] = V[x]
+    h = np.hanning(9); o, d = [np.convolve(x, h / h.sum(), 'same') for x in (o, d)]; lv = np.clip(r.raw * 1.6, 0, 1) ** .5
+    return np.array([o[f * K:f * K + K].min() if o[f * K:f * K + K].min() < .1 else o[f * K:f * K + K].mean() for f in range(N)]) * (.25 + .75 * lv), d[::K]
+r.opn, r.rnd = lips()
 def line(t): return max((i for i, l in enumerate(LINES) if t >= l['from']), default=0)
 def say(l, i): return l['says'][min(i, len(l['says']) - 1)]['start']
 SLIPS = {1: [(0, ('Өтірік', 'ЖОҚ!', 0)), (1, ('Қате', 'БОЛАДЫ!', 1))], 6: [(1, ('Сан', 'ТЕКСЕР!', 0)), (2, ('Дәрі', 'ТЕКСЕР!', 0)), (3, ('Ақша', 'ТЕКСЕР!', 0))]}
@@ -16,7 +28,7 @@ def plan():
     P = []
     for f in range(N):
         t = f / FPS; i = line(t); l = LINES[i]; age = t - l['from']; c = l['who'] == 'C'; k = l['shot']
-        d = dict(t=t, age=age, o=float(r.opn[f] * 1.15) if c else 0., beat=float(r.beat[f]) if c else 0., blink=r.blink(t, .9), w=W, h=H)
+        d = dict(rd=float(r.rnd[f]) if c else 1., t=t, age=age, o=float(r.opn[f] * 1.1) if c else 0., beat=float(r.beat[f]) if c else 0., blink=r.blink(t, .9), w=W, h=H)
         if k == 'host': P.append(None); continue
         if k == 'host-wide': d.update(shot='perch', w=PX, h=PX, wave=i == len(LINES) - 1 and t > say(l, 1) - .2)
         elif k.startswith('mascot'):
@@ -43,12 +55,12 @@ def bubble(words, n, host, tail, side):           # words already said change co
     runs(d, p + 42, m, [(a + (' ' if a and b else ''), on), (b, off)], f); return im
 def subscribe():
     im = Image.new('RGBA', (620, 190)); d = ImageDraw.Draw(im); d.rounded_rectangle((20, 24, 600, 176), 76, fill=(0, 0, 0, 90)); d.rounded_rectangle((20, 14, 600, 166), 76, fill=(230, 33, 44, 255)); d.text((310, 90), 'ЖАЗЫЛУ', font=ImageFont.truetype(r.FONT, 88), fill='white', anchor='mm'); return im
-PH = []                                           # phrases of at most 3 short words, timed by letters
+PH = []                                           # phrases of at most 3 short words, at the time they are spoken
 for i, l in enumerate(LINES):
     for q in l['says']:
-        ws, g, tot, used = q['text'].split(), [], len(q['text']) + 1, 0
+        ws, g = [w for w, _, _ in q['words']], []
         for j, w in enumerate(ws):
-            g.append((w, q['start'] + (q['end'] - q['start']) * used / tot)); used += len(w) + 1
+            g.append((w, q['words'][j][1]))
             if j == len(ws) - 1 or w[-1] in ',:' or len(' '.join(x[0] for x in g) + ' ' + ws[j + 1]) > 15 or len(g) == 3: PH.append((i, g)); g = []
 def caption(fr, t, i, at, side=False):
     g = next((g for k, g in reversed(PH) if k == i and t >= g[0][1] - .04), None); host = LINES[i]['who'] == 'H'

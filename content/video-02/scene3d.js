@@ -34,10 +34,10 @@ function mascot() {                              // feet stand on y = 0, about 2
   const pg = new THREE.PlaneGeometry(1.25, 1.54, 12, 12); pg.translate(.42, -.68, 0); M.paper = mesh(pg, new THREE.MeshStandardMaterial({ map: M.pt.t, alphaTest: .5, side: 2, roughness: .9, emissive: '#ffffff', emissiveMap: M.pt.t, emissiveIntensity: .38 }), M.slip); M.pz = pg.attributes.position;
   M.root = root; M.body = b; return root;
 }
-function mouthDraw(o) {
+function mouthDraw(o, rd = 1) {
   const g = M.mt.g; g.clearRect(0, 0, 256, 256); g.lineCap = 'round';
   if (o < .1) { g.strokeStyle = '#0a4f4b'; g.lineWidth = 13; g.beginPath(); g.arc(128, 96, 40, .45, Math.PI - .45); g.stroke(); }
-  else { const w = 40 + 14 * o, h = 12 + 62 * o; g.save(); g.beginPath(); g.moveTo(128 - w, 108); g.quadraticCurveTo(128, 96, 128 + w, 108); g.bezierCurveTo(128 + w, 108 + h * 1.25, 128 - w, 108 + h * 1.25, 128 - w, 108); g.closePath(); g.fillStyle = '#35101c'; g.fill(); g.clip();
+  else { const w = (40 + 14 * o) * rd, h = 12 + 62 * o; g.save(); g.beginPath(); g.moveTo(128 - w, 108); g.quadraticCurveTo(128, 96, 128 + w, 108); g.bezierCurveTo(128 + w, 108 + h * 1.25, 128 - w, 108 + h * 1.25, 128 - w, 108); g.closePath(); g.fillStyle = '#35101c'; g.fill(); g.clip();
     g.fillStyle = '#f0626e'; g.beginPath(); g.ellipse(128, 112 + h * 1.0, w * .72, h * .5, 0, 0, 7); g.fill(); g.restore(); }
   M.mt.t.needsUpdate = true;
 }
@@ -117,7 +117,7 @@ window.draw = (s) => {
   const op = Math.max(0, 1 - s.blink); M.eyes.forEach((e, i) => { e.visible = op > .12; e.scale.y = Math.max(.1, op) * (1 + .1 * beat); e.position.x = .31 * (i ? 1 : -1) + .025 * n(t, .7); }); M.lids.forEach(l => l.visible = op <= .12);
   M.brows.forEach((l, i) => { l.position.y = .55 + .1 * beat + .02 * n(t, 1.1); l.rotation.z = Math.PI / 2 + (i ? -1 : 1) * (.18 * n(t, 1.3) + .1); });
   M.arms[0].rotation.z = la; M.arms[1].rotation.z = ra; M.arms[0].rotation.x = -.3; M.arms[1].rotation.x = -.35; M.feet.forEach((f, i) => { f.rotation.x = hop * 1.2; f.position.x = .34 * (i ? 1 : -1); });
-  M.star.rotation.z = .25 * n(t, 2.1); M.star.scale.setScalar(1 + .12 * n(t, 3.3) + .15 * beat); mouthDraw(s.o);
+  M.star.rotation.z = .25 * n(t, 2.1); M.star.scale.setScalar(1 + .12 * n(t, 3.3) + .15 * beat); mouthDraw(s.o, s.rd);
   M.slip.visible = !!s.slip; if (s.slip) { const [a, b, red, sa] = s.slip; slipDraw(a, b, red); const sw = .3 * Math.exp(-sa * 3) * Math.cos(sa * 11) + .05 * n(t, 2.7); M.slip.rotation.set(.35, 0, -ra + sw); M.slip.scale.setScalar(.6 + .4 * pop(sa / .25)); for (let i = 0; i < M.pz.count; i++) M.pz.setZ(i, .06 * Math.sin(M.pz.getY(i) * 2.4 + t * 4)); M.pz.needsUpdate = true; }
   R.render(S, cam); return R.domElement.toDataURL(base ? 'image/png' : 'image/jpeg', .94);
 };
