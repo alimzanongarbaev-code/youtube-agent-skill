@@ -14,11 +14,15 @@
    "name": "The Statistic",
    "shape": "A number the viewer did not know, stated flat, then the consequence.",
    "example": "97% of the people who start a channel quit before video 30. Here is what the other 3% do differently.",
+   "example_kk": "Арна ашқандардың 97%-ы 30-видеоға жетпей тастап кетеді. Қалған 3%-ы басқаша істейді.",
    "fails_when": "Dies if the number is vague or unverifiable. Say the source out loud.",
    "match": [
     "\\b\\d+(\\.\\d+)?\\s?%",
     "\\b\\d+ (out of|in) \\d+\\b",
-    "\\b\\d{2,}(,\\d{3})+\\b"
+    "\\b\\d{2,}(,\\d{3})+\\b",
+    "\\b\\d+ пайыз\\w*",
+    "\\b\\d{1,3}( \\d{3})+\\b",
+    "\\b\\d+[- ]?\\w* \\d+-?(і|ы|уі|еуі|ауы)\\b"
    ]
   },
   {
@@ -26,11 +30,15 @@
    "name": "Someone Else's Result",
    "shape": "A named person's outcome, then the mechanism.",
    "example": "This channel went from 400 subscribers to 200,000 in seven months on one format. I mapped it.",
+   "example_kk": "Мына арна бір форматпен жеті айда 400 жазылушыдан 200 мыңға жетті. Мен оны талдап шықтым.",
    "fails_when": "Do not invent the number. If you cannot name the channel, use a different formula.",
    "match": [
     "\\bthis (channel|guy|creator|account)\\b",
     "\\bwent from .* to\\b",
-    "\\bin (a|one|two|three|\\d+) (week|month|year)s?\\b"
+    "\\bin (a|one|two|three|\\d+) (week|month|year)s?\\b",
+    "\\b(бұл|осы|мына) (арна|канал|блогер|автор|жігіт|қыз|адам)(?!дағы|дегі)\\w*",
+    "\\d.*(дан|ден|тан|тен|нан|нен)\\b.*\\d.*(ға|ге|қа|ке)\\b",
+    "\\b(\\d+|бір|екі|үш|төрт|бес|алты|жеті|сегіз|тоғыз|он) (аптада|айда|жылда)\\b"
    ]
   },
   {
@@ -38,11 +46,15 @@
    "name": "The Mistake",
    "shape": "Name the error the viewer is probably making right now.",
    "example": "Your first 30 seconds are why nobody finishes your videos. It is not the topic.",
+   "example_kk": "Видеоңызды ешкім соңына дейін көрмейтініне алғашқы 30 секундтағы қателік кінәлі.",
    "fails_when": "Only works if the mistake is common and the viewer can check it in one second.",
    "match": [
     "\\byou('re| are) (probably |still )?(doing|making)\\b",
     "\\bthe (mistake|reason) (everyone|most people|nobody)\\b",
-    "\\bstop (doing )?\\b"
+    "\\bstop (doing )?\\b",
+    "\\bқате(лік|ліг|ң|міз|сі)\\w*",
+    "\\b(қателесіп|қателесесіз|қателесесің|бұрыс)\\b",
+    "\\bкінәлі\\b"
    ]
   },
   {
@@ -50,11 +62,15 @@
    "name": "Contrarian Flip",
    "shape": "State the accepted advice, then reject it.",
    "example": "Everyone says post daily. I posted once a week for a year and tripled the channel.",
+   "example_kk": "Бәрі күн сайын видео сал дейді. Мен бір жыл аптасына бір рет салдым, арна үш есе өсті.",
    "fails_when": "Needs evidence in the next 15 seconds or it reads as contrarian for its own sake.",
    "match": [
     "\\beveryone (says|thinks|tells you)\\b",
     "\\bis (actually )?wrong\\b",
-    "\\bnobody (tells|talks about)\\b"
+    "\\bnobody (tells|talks about)\\b",
+    "\\b(бәрі|барлығы|көпшілік|көбі|жұрт)\\b.*\\b(дейді|айтады|ойлайды|санайды)\\b",
+    "\\b(дұрыс емес|өтірік|миф)\\b",
+    "\\bешкім\\b.*\\bайтпайды\\b"
    ]
   },
   {
@@ -62,11 +78,15 @@
    "name": "The Reveal",
    "shape": "Promise a specific thing will be shown, then show it.",
    "example": "I am going to show you the exact prompt, on screen, that wrote this video.",
+   "example_kk": "Осы видеоны жазған промптты қазір экранда көрсетемін.",
    "fails_when": "You have to actually show it, early. A reveal at 8:00 is a retention cliff at 1:00.",
    "match": [
     "\\bI('m| am) going to show you\\b",
     "\\bhere('s| is) (the|exactly)\\b",
-    "\\bon screen\\b"
+    "\\bon screen\\b",
+    "\\bкөрсет(ем|ей|іп)\\w*",
+    "\\bэкран(да|нан)\\b",
+    "\\bміне\\b"
    ]
   },
   {
@@ -74,10 +94,13 @@
    "name": "The Superlative",
    "shape": "The single best/worst/fastest of a category.",
    "example": "This is the fastest way to turn one long video into thirty Shorts.",
+   "example_kk": "Бір ұзын видеодан отыз Shorts жасаудың ең тез жолы осы.",
    "fails_when": "Superlatives are cheap. Earn it by naming what it beat.",
    "match": [
     "\\bthe (best|worst|fastest|easiest|only)\\b",
-    "\\bnumber one\\b"
+    "\\bnumber one\\b",
+    "\\bең \\w+",
+    "\\b(жалғыз|бірден-бір)\\b"
    ]
   },
   {
@@ -85,11 +108,15 @@
    "name": "The Clock",
    "shape": "Bound the payoff in time.",
    "example": "In the next six minutes you will have a working title, thumbnail and script for your next video.",
+   "example_kk": "Алдағы 6 минутта келесі видеоңыздың тақырыбы, превьюі мен сценарийі дайын болады.",
    "fails_when": "The clock has to be true. Overrun it and the next video's hook is not believed.",
    "match": [
     "\\bin (the next )?\\d+ (seconds|minutes|hours)\\b",
     "\\bby the end of this video\\b",
-    "\\bunder \\d+\\b"
+    "\\bunder \\d+\\b",
+    "\\b(\\d+|екі|үш|төрт|бес|алты|жеті|сегіз|тоғыз|он) (секунд|минут|сағат)(та|тан|тың|ішінде)?\\b",
+    "\\bвидео\\w* соңында\\b",
+    "\\bалдағы \\d+"
    ]
   },
   {
@@ -97,11 +124,15 @@
    "name": "I Tried It",
    "shape": "First-person experiment with a stated cost.",
    "example": "I let an AI run my channel for 30 days. I did not touch the uploads.",
+   "example_kk": "Мен арнамды 30 күн бойы жасанды интеллектке тапсырдым. Өзім бір видео да салған жоқпын.",
    "fails_when": "Needs a real cost - time, money, risk - or there is no stake.",
    "match": [
     "\\bI (tried|spent|tested|let|gave)\\b",
     "\\bfor \\d+ (days|weeks|months)\\b",
-    "\\bso you don'?t have to\\b"
+    "\\bso you don'?t have to\\b",
+    "^мен\\b.*(дым|дім|тым|тім)\\b",
+    "\\b(сынап|байқап|істеп|жасап) көрдім\\b",
+    "\\b\\d+ (күн|апта|ай) бойы\\b"
    ]
   },
   {
@@ -109,10 +140,13 @@
    "name": "The Question",
    "shape": "Ask the exact question the viewer typed into search.",
    "example": "Why do your videos die at 30 seconds when the topic is fine?",
+   "example_kk": "Тақырыбы жақсы болса да, видеоңыз неге 30-секундта өліп қалады?",
    "fails_when": "Must be the viewer's question, not yours. Pull it from your own comments.",
    "match": [
     "^(why|how|what|when|should|can|do|does|is)\\b",
-    "\\?\\s*$"
+    "\\?\\s*$",
+    "^(неге|неліктен|қалай|қашан|қандай|қанша|не|кім)\\b",
+    "\\b(неге|неліктен|қалай|қанша|қашан|ма|ме|ба|бе|па|пе)\\b.*\\?\\s*$"
    ]
   },
   {
@@ -120,11 +154,15 @@
    "name": "Before and After",
    "shape": "Two states, one cut between them.",
    "example": "This was my thumbnail. This is my thumbnail now. Same video, four times the click-through.",
+   "example_kk": "Бұрын превьюім мынадай болатын, қазір мынадай. Видео сол, кликі төрт есе көп.",
    "fails_when": "Only works with a visual. Do not use it on a talking-head-only video.",
    "match": [
     "\\bbefore\\b.*\\bafter\\b",
     "\\bthis was\\b.*\\bthis is\\b",
-    "\\bused to\\b"
+    "\\bused to\\b",
+    "\\bбұрын\\w*\\b.*\\b(қазір|енді)\\w*",
+    "\\bдейін\\b.*\\bкейін\\b",
+    "\\b(болатын|еді)\\b.*\\b(қазір|енді)\\b"
    ]
   },
   {
@@ -132,12 +170,16 @@
    "name": "The Teardown",
    "shape": "Take a real thing apart in public.",
    "example": "I pulled the nine most-viewed AI videos of the month and broke down what the titles share.",
+   "example_kk": "Айдың ең көп қаралған тоғыз видеосын жинап, тақырыптарын бөлшектеп талдадым.",
    "fails_when": "Name what you pulled and how many. A teardown of one example is an anecdote.",
    "match": [
     "\\b(broke|break|breaking) (it )?down\\b",
     "\\bteardown\\b",
     "\\banalys(ed|ed|is|e)\\b",
-    "\\bI pulled\\b"
+    "\\bI pulled\\b",
+    "\\bталда(д|п|й|у)\\w*",
+    "\\bбөлшекте\\w*",
+    "\\bжина(п|дым)\\b"
    ]
   },
   {
@@ -145,11 +187,15 @@
    "name": "The Stack",
    "shape": "Two named tools combined into one outcome.",
    "example": "Claude plus your YouTube Studio export gives you next week's upload schedule in one prompt.",
+   "example_kk": "Claude плюс YouTube Studio есебі: екеуін біріктірсеңіз, келесі аптаның жоспары дайын.",
    "fails_when": "Both tools must be nameable and the outcome must need both.",
    "match": [
     "\\b\\w+ (plus|\\+) \\w+\\b",
     "\\bcombine\\b",
-    "\\btogether\\b"
+    "\\btogether\\b",
+    "\\b\\w+ плюс \\w+\\b",
+    "\\bбіріктір\\w*",
+    "\\bекеуі(н|)\\b"
    ]
   },
   {
@@ -157,12 +203,16 @@
    "name": "The Warning",
    "shape": "A cost the viewer is about to pay.",
    "example": "Do not upload another video until you check this one setting.",
+   "example_kk": "Мына баптауды тексермей тұрып, жаңа видео жүктемеңіз.",
    "fails_when": "If the cost is small the hook is a lie. Reserve it.",
    "match": [
     "\\bdo not\\b",
     "\\bdon'?t (upload|post|publish|start)\\b",
     "\\bbefore you\\b",
-    "\\bstop\\b"
+    "\\bstop\\b",
+    "\\b(?!теңіз)\\w+[мпб][ае]ңыз\\b|\\b(?!теңіз)\\w+[мпб][ае]ңіз\\b",
+    "\\b\\w+[мпб][ае]й (тұрып|жатып)\\b",
+    "\\b(тоқтаңыз|тоқта|абайлаңыз|сақ болыңыз)\\b"
    ]
   },
   {
@@ -170,10 +220,13 @@
    "name": "The List",
    "shape": "A counted set, with the count in the first line.",
    "example": "Seven things I would do differently if I started a channel in 2026.",
+   "example_kk": "Арнаны 2026 жылы қайта ашсам, басқаша істейтін жеті нәрсе.",
    "fails_when": "The count must be exact and every item must be different in kind.",
    "match": [
     "^\\d+ \\w+",
-    "\\b(here are|these are) \\d+\\b"
+    "\\b(here are|these are) \\d+\\b",
+    "^(екі|үш|төрт|бес|алты|жеті|сегіз|тоғыз|он) \\w+",
+    "\\b(\\d+|екі|үш|төрт|бес|алты|жеті|сегіз|тоғыз|он) (нәрсе|кеңес|тәсіл|қадам|ереже|себеп|құрал)\\w*"
    ]
   },
   {
@@ -181,12 +234,16 @@
    "name": "The Receipt",
    "shape": "Show the artifact first, explain second.",
    "example": "This is the analytics page. This video did 40% of the channel's watch time. Here is why.",
+   "example_kk": "Бұл менің аналитикам, міне скриншоты. Арна қаралымының 40%-ын осы бір видео берді.",
    "fails_when": "Requires a real screenshot. A described receipt is not a receipt.",
    "match": [
     "\\bthis is (the|my)\\b",
     "\\bscreenshot\\b",
     "\\bproof\\b",
-    "\\breceipts?\\b"
+    "\\breceipts?\\b",
+    "\\bбұл менің\\b",
+    "\\bскриншот\\w*",
+    "\\bдәлел\\w*"
    ]
   },
   {
@@ -194,11 +251,15 @@
    "name": "The Insider",
    "shape": "Information from inside a system.",
    "example": "YouTube tells you which videos are underperforming. Almost nobody opens the report.",
+   "example_kk": "YouTube қай видеоңыз нашар жүріп жатқанын көрсетіп тұрады, бірақ ол есепті ешкім ашпайды.",
    "fails_when": "Do not claim insider access you do not have.",
    "match": [
     "\\b(nobody|almost nobody|most people) (knows?|opens?|uses?)\\b",
     "\\bhidden\\b",
-    "\\bburied\\b"
+    "\\bburied\\b",
+    "\\b(ешкім|көпшілік|көбі)\\b.*\\b(білмейді|ашпайды|қолданбайды|көрмейді|байқамайды)\\b",
+    "\\b(жасырын|тығулы|тығылған)\\b",
+    "\\bесепті ешкім\\b"
    ]
   },
   {
@@ -206,12 +267,16 @@
    "name": "The Impossible Claim",
    "shape": "State something that sounds untrue, then prove it.",
    "example": "You can write, title, thumbnail and schedule a week of videos without opening a single editor.",
+   "example_kk": "Бірде-бір монтаж бағдарламасын ашпай-ақ бір аптаның видеосын дайындауға болады.",
    "fails_when": "The proof has to start within 20 seconds or it reads as clickbait.",
    "match": [
     "\\bwithout\\b",
     "\\bnever\\b",
     "\\bin one\\b",
-    "\\bzero\\b"
+    "\\bzero\\b",
+    "\\b\\w+[мпб][ае]й-ақ\\b",
+    "\\b\\w+[бгғджзкқлмпрстфш](сыз|сіз)\\b",
+    "\\b(ешқашан|бірде-бір|нөл)\\b"
    ]
   },
   {
@@ -219,12 +284,16 @@
    "name": "The Comparison",
    "shape": "Two named options, one winner.",
    "example": "I wrote the same video three ways. One of them held 62% and the other two did not.",
+   "example_kk": "Бір видеоны үш түрлі жаздым. Қайсысы 62% ұстап қалды, қайсысы құлады?",
    "fails_when": "Say the losing option out loud. A comparison with no loser is an advert.",
    "match": [
     "\\bvs\\.?\\b",
     "\\bversus\\b",
     "\\bwhich (one )?(is|wins)\\b",
-    "\\bsame .* (three|two) ways\\b"
+    "\\bsame .* (three|two) ways\\b",
+    "\\bқайсы\\w*",
+    "\\b(екі|үш|төрт|\\d+) түрлі\\b",
+    "\\bәлде\\b"
    ]
   },
   {
@@ -232,11 +301,15 @@
    "name": "The Origin",
    "shape": "Where a result actually came from.",
    "example": "Every video on this channel starts in the same 12-line file. Here it is.",
+   "example_kk": "Осы арнадағы әр видео 12 жолдық бір файлдан басталады. Қазір сол файлды ашамыз.",
    "fails_when": "Works once per channel. It is a reveal about you, and you only have one.",
    "match": [
     "\\bevery (video|post) .* starts\\b",
     "\\bit all (starts|started)\\b",
-    "\\bthe (real )?reason\\b"
+    "\\bthe (real )?reason\\b",
+    "\\b(әр|әрбір) (видео|пост)\\w* .*баста\\w*",
+    "\\bбәрі .*баста(лады|лды|лған)\\b",
+    "\\b(нағыз|шын|басты) себе[бп]\\w*"
    ]
   },
   {
@@ -244,12 +317,17 @@
    "name": "The Deadline",
    "shape": "Something is changing on a date.",
    "example": "The old description format stops mattering this month. Here is what replaces it.",
+   "example_kk": "Сипаттаманың ескі форматы осы айдан бастап жұмыс істемейді. Орнына не келетінін айтамын.",
    "fails_when": "Only use with a real, checkable date. This is the fastest formula to lose trust with.",
    "match": [
     "\\b(this|next) (week|month|year)\\b",
     "\\bis changing\\b",
     "\\bno longer\\b",
-    "\\bas of\\b"
+    "\\bas of\\b",
+    "\\b(осы|келесі|келер) (апта|ай|жыл)\\w*",
+    "\\bбастап\\b",
+    "\\bөзгер(еді|іп|гелі)\\b",
+    "\\bбұдан былай\\b"
    ]
   },
   {
@@ -257,11 +335,15 @@
    "name": "The Direct Address",
    "shape": "Name the exact viewer in the first six words.",
    "example": "If you have under a thousand subscribers, this is the only video you need this week.",
+   "example_kk": "Егер жазылушыңыз мыңға жетпесе, осы аптада сізге керек жалғыз видео осы.",
    "fails_when": "Narrow beats broad. 'If you make videos' addresses nobody.",
    "match": [
     "^if you\\b",
     "\\bfor (anyone|everyone|people) who\\b",
-    "\\byou specifically\\b"
+    "\\byou specifically\\b",
+    "^егер\\b",
+    "\\b\\w+с[ае]ң(ыз|із)?\\b",
+    "\\bсізге (керек|арналған)\\b"
    ]
   }
  ]

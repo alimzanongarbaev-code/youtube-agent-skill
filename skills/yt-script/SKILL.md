@@ -49,8 +49,18 @@ click the title promised, open a question the viewer cannot close, and prove the
 
 - the two best hooks with their scored panels
 - the script, beat by beat, with `[ON SCREEN: ...]` on every beat
-- the runtime estimate at 150 words per minute
+- the runtime estimate at 150 words per minute (English; see below for Kazakh)
 - one line naming which formula the winning hook used and why it fits this idea
+
+## In Kazakh
+
+- Every formula in `hooks.json` has an `example_kk`. Write from the Kazakh example, not by
+  translating the English one, and write the way the user talks.
+- `hookscore.py` detects Kazakh and switches word lists. **Its Kazakh score is not calibrated on real
+  videos.** Use it to rank the user's five hooks against each other and to read the weakest property.
+  Do not present the number or STRONG / WEAK as a prediction, and trust your ear over it.
+- 150 words per minute is an English rate and Kazakh words are longer. Have the user read one
+  paragraph out loud, time it, and estimate the runtime from that.
 
 ## The gate
 

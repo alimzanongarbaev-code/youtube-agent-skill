@@ -12,18 +12,42 @@ chapters, which is why this checks instead of trusting.
 Boundaries come from the gaps - the pauses you actually took between sections - scored by how long
 the pause was and how much the vocabulary changes across it. It is a first draft you retitle, not a
 summariser.
+
+Works on Kazakh as well: видео, видеоны and видеолар count as one topic word, not three.
 """
 import json, os, re, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yt-edit"))
+for _d in ("yt-edit", "yt-package"):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", _d))
 from deadair import load, parse_ts  # noqa: E402  (same parser, one implementation)
+from title import stems  # noqa: E402  (Kazakh endings, same)
 
 STOP = set("the a an of for to in on and or is are was were be been with this that it as at by from "
            "you your i my we our they them he she but so if then than there here what which who how "
            "when where why not no yes do does did just really very like about into over out up down "
-           "can could will would should have has had get got make made go going went one two".split())
+           "can could will would should have has had get got make made go going went one two "
+           # Kazakh, then the Russian that gets mixed into it. Four letters and up; shorter never counts.
+           "және үшін туралы бірақ алайда немесе содан кейін дейін арқылы сондықтан өйткені себебі "
+           "қалай қандай неге қашан қайда барлық барлығы керек болады болып болды болса болған екен "
+           "емес тағы ғана осындай сондай мұндай осылай солай бұдан одан оның осыны соны менің сенің "
+           "сіздің біздің олар оған маған саған сізге бізге сізде бізде мына мынау анау кейбір отыр "
+           "отырып жатыр тұрады алады береді қазір енді мысалы яғни негізі жалпы деген дейді дейміз "
+           "бойынша сияқты секілді өзім өзіңіз жаңағы сонымен бүгін "
+           "если чтобы когда потом очень просто только есть было будет можно нужно тоже меня тебя этот "
+           "этого который которые сейчас здесь почему потому короче типа значит".split())
 
 def keywords(text):
-    return {w for w in re.findall(r"[a-z']{4,}", text.lower()) if w not in STOP}
+    return {SAME.get(w, w) for w in re.findall(r"(?:[^\W\d_]|'){4,}", text.lower()) if not stems(w) & STOP}
+
+SAME = {}   # inflected form -> the shortest form this transcript uses; only Kazakh words land here
+
+def merge_forms(text):
+    """Group the forms of one Kazakh word so a case ending does not read as a change of topic."""
+    owner = {}
+    for w in sorted(keywords(text), key=lambda w: (len(w), w)):
+        forms = stems(w)
+        root = next((owner[f] for f in sorted(forms, key=len) if f in owner), w)
+        for f in forms: owner.setdefault(f, root)
+        if root != w: SAME[w] = root
 
 def mmss(t):
     t = int(t); h, m, s = t // 3600, (t % 3600) // 60, t % 60
@@ -38,6 +62,7 @@ def main():
     cues = load(a[0])
     if len(cues) < 6: print("too few cues to chapter"); sys.exit(1)
     dur = cues[-1][1]
+    merge_forms(" ".join(c[2] for c in cues))
     cand = []
     for i in range(1, len(cues)):
         gap = cues[i][0] - cues[i - 1][1]
