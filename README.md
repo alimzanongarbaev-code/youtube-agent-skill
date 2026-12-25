@@ -1,8 +1,8 @@
 # The YouTube agent skill
 
-Twelve Claude skills that run a YouTube channel. Free, MIT, and eleven of them need no signup, no API
-key and nothing to connect. The twelfth, `/yt-higgsfield`, makes images and clips through your own
-Higgsfield account, which costs credits, and it asks before it spends any.
+Twelve Claude skills that run a YouTube channel. Free, MIT, no signup, no API key,
+nothing to connect. The twelfth, `/yt-higgsfield`, makes thumbnails and simple clips for free too, and
+only touches a paid Higgsfield account if you ask for it by name.
 
 One of them writes your script off 21 hook formulas and scores the hook before you waste a take on
 it. One lints the title and the thumbnail as a single pairing, because writing them separately is
@@ -63,7 +63,7 @@ because you have to say the words out loud.
 | `/yt-seo` | The description, the tags that are worth having, and the three queries this should win. |
 | `/yt-chapters` | Chapters from a transcript, validated against YouTube's own rules so they render. |
 | `/yt-audit` | The whole channel, ending in ONE fix rather than twenty. |
-| `/yt-higgsfield` | Thumbnail images, B-roll and Shorts shots through Higgsfield, with the credit cost shown first. Needs a Higgsfield account. |
+| `/yt-higgsfield` | Thumbnails, B-roll and Shorts shots, free by default. Paid Higgsfield only when you ask for it, with the cost shown first. |
 
 ## The six tools
 
@@ -105,9 +105,10 @@ its views.
 **`/yt-viral` reads, it does not scrape.** Public listings only. It never logs in as you and never
 touches your credentials.
 
-**`/yt-higgsfield` is the paid one.** It uses your Higgsfield account and your credits, through the
-Higgsfield connector (`https://mcp.higgsfield.ai/mcp`) or their CLI. It shows an estimate and waits
-for a yes. Without an account it still writes the brief and the prompts.
+**`/yt-higgsfield` is free until you say otherwise.** It builds the frame itself or uses the free tiers
+behind [freellmapi](https://github.com/tashfeenahmed/freellmapi) if you run it. Built frames are
+graphics and your own photos, not AI photography, and free tiers run out. Higgsfield costs credits, so
+it needs you to ask for it and then to say yes to an estimate.
 
 **Tags barely matter** and this pack says so instead of selling you a tag generator.
 
