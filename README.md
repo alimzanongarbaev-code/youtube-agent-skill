@@ -77,6 +77,19 @@ python3 skills/yt-retention/retention.py retention.csv         # where they left
 python3 skills/yt-viral/swipe.py collected.json --min 2.0      # outliers by own-channel multiple
 ```
 
+## Memory and voice
+
+Two more skills, added in this fork.
+
+| command | what it does |
+| --- | --- |
+| `/yt-memory` | Keeps your settings and notes between cloud sessions, in a private repo of your own. |
+| `/yt-voice` | Kazakh voiceover from text, in a stock voice or in yours, made on the machine it runs on. |
+
+`/yt-voice` is the one tool here with dependencies: `voice.py setup` downloads several GB. The Kazakh
+voices are trained on [ISSAI KazakhTTS](https://github.com/IS2AI/Kazakh_TTS), CC BY 4.0, which asks
+for credit.
+
 ## The fine print
 
 The part most packs leave out.
