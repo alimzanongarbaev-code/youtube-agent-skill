@@ -1,0 +1,122 @@
+"""One Short from the talking still (rig.py) and the 3D scenes (scene3d.js).
+python compose.py plan  <dir> <hero.png> <mask.png>            -> plan.json, bg.jpg
+python compose.py video <dir> <hero.png> <mask.png> <out.mp4> [--still sec,sec]
+<dir> holds voice.wav and timing.json from speak_short.py; render3d.js puts its frames in <dir>/f3d."""
+import sys, json, os, subprocess, tempfile, wave
+MODE, DIR, IMG, MASK = sys.argv[1:5]; OUT = sys.argv[5] if MODE == 'video' else ''; ARGS = sys.argv[:]
+sys.argv = ['rig.py', DIR, IMG, MASK, 'SHORT', 'x', 'x']
+import rig as r, numpy as np, cv2
+from rig import np, ss, pop, W, H, FPS, N, LINES, Image, ImageDraw, ImageFont
+from multiprocessing import Pool
+HOOK = (('AI ', 'өтірік айта ма?'), 'Өзінен сұрадым'); PX = 620            # PX: size of the small mascot render
+def line(t): return max((i for i, l in enumerate(LINES) if t >= l['from']), default=0)
+def say(l, i): return l['says'][min(i, len(l['says']) - 1)]['start']
+SLIPS = {1: [(0, ('Өтірік', 'ЖОҚ!', 0)), (1, ('Қате', 'БОЛАДЫ!', 1))], 6: [(1, ('Сан', 'ТЕКСЕР!', 0)), (2, ('Дәрі', 'ТЕКСЕР!', 0)), (3, ('Ақша', 'ТЕКСЕР!', 0))]}
+def plan():
+    P = []
+    for f in range(N):
+        t = f / FPS; i = line(t); l = LINES[i]; age = t - l['from']; c = l['who'] == 'C'; k = l['shot']
+        d = dict(t=t, age=age, o=float(r.opn[f] * 1.15) if c else 0., beat=float(r.beat[f]) if c else 0., blink=r.blink(t, .9), w=W, h=H)
+        if k == 'host': P.append(None); continue
+        if k == 'host-wide': d.update(shot='perch', w=PX, h=PX, wave=i == len(LINES) - 1 and t > say(l, 1) - .2)
+        elif k.startswith('mascot'):
+            d.update(shot='mascot'); q = [(say(l, n) - .05, x) for n, x in SLIPS[i] if t >= say(l, n) - .05]
+            if q: d['slip'] = [*q[-1][1], t - q[-1][0]]
+        else:
+            first = not LINES[i - 1]['shot'].startswith('screen'); kind = k.split('-')[1]
+            d.update(shot='screen', kind=kind, jump=first, on=(age - .5) if first else 1, k=t - {'guess': say(l, 0) + .5, 'book': l['start'] + .1, 'ask': say(l, 1)}[kind], push=float(ss(age, .3, 2)) if kind == 'book' else 1. if kind == 'ask' and age > 9 else 0.)
+        P.append(d)
+    json.dump(P, open(f'{DIR}/plan.json', 'w')); cv2.imwrite(f'{DIR}/bg.jpg', cv2.GaussianBlur(np.clip(r.PLATE * 1.1, 0, 255).astype(np.uint8), (0, 0), 5)); print(N, 'frames,', sum(p is not None for p in P), 'in 3D')
+# ---- text ---------------------------------------------------------------------
+def runs(d, x, y, parts, f, **k):
+    for s, c in parts: d.text((x, y), s, font=f, fill=c, anchor='lm', **k); x += f.getlength(s)
+def hook(j):
+    im = Image.new('RGBA', (W, 170)); d = ImageDraw.Draw(im); o = dict(stroke_width=10, stroke_fill=(6, 10, 26, 240)); parts = [(HOOK[0][0], (255, 255, 255, 255)), (HOOK[0][1], (255, 213, 74, 255))] if j == 0 else [(HOOK[1], (120, 255, 190, 255))]
+    f, tw = r.fit(''.join(p[0] for p in parts), 100 if j == 0 else 84, 960); runs(d, (W - tw) / 2, 85, parts, f, **o); return im
+def bubble(words, n, host, tail, side):           # words already said change colour
+    f, tw = r.fit(' '.join(words), 78, 860 if not side else 560); w, h, p = int(tw) + 84, 144, 50; im = Image.new('RGBA', (w + 2 * p, h + 2 * p)); d = ImageDraw.Draw(im); col = (255, 252, 242, 255) if host else (0, 138, 126, 255)
+    for q in range(12): d.rounded_rectangle((p - 12 + q, p - 4 + q, p + w + 12 - q, p + h + 20 - q), 46, fill=(0, 0, 0, 5 + q * 5))
+    d.rounded_rectangle((p, p, p + w, p + h), 38, fill=col); m = p + h / 2
+    if side: d.polygon([(p + 2, m - 26), (p + 2, m + 26), (p - 34, m + 10)], fill=col)
+    else: tx = p + w / 2 + max(-w / 2 + 70, min(w / 2 - 70, tail)); d.polygon([(tx - 28, p + h - 2), (tx + 28, p + h - 2), (tx + 4, p + h + 38)], fill=col)
+    a, b = ' '.join(words[:n]), ' '.join(words[n:]); on, off = ((214, 40, 57, 255), (22, 26, 44, 255)) if host else ((255, 255, 255, 255), (2, 44, 42, 255))
+    runs(d, p + 42, m, [(a + (' ' if a and b else ''), on), (b, off)], f); return im
+def subscribe():
+    im = Image.new('RGBA', (620, 190)); d = ImageDraw.Draw(im); d.rounded_rectangle((20, 24, 600, 176), 76, fill=(0, 0, 0, 90)); d.rounded_rectangle((20, 14, 600, 166), 76, fill=(230, 33, 44, 255)); d.text((310, 90), 'ЖАЗЫЛУ', font=ImageFont.truetype(r.FONT, 88), fill='white', anchor='mm'); return im
+PH = []                                           # phrases of at most 3 short words, timed by letters
+for i, l in enumerate(LINES):
+    for q in l['says']:
+        ws, g, tot, used = q['text'].split(), [], len(q['text']) + 1, 0
+        for j, w in enumerate(ws):
+            g.append((w, q['start'] + (q['end'] - q['start']) * used / tot)); used += len(w) + 1
+            if j == len(ws) - 1 or w[-1] in ',:' or len(' '.join(x[0] for x in g) + ' ' + ws[j + 1]) > 15 or len(g) == 3: PH.append((i, g)); g = []
+def caption(fr, t, i, at, side=False):
+    g = next((g for k, g in reversed(PH) if k == i and t >= g[0][1] - .04), None); host = LINES[i]['who'] == 'H'
+    if not g: return
+    ws = [w for w, _ in g]; n = sum(t >= b for _, b in g); wd = r.fit(' '.join(ws), 78, 560 if side else 860)[1] + 84
+    x = at[0] + wd / 2 if side else min(max(at[0], wd / 2 + 40), W - wd / 2 - 40); x = min(x, W - wd / 2 - 24); r.paste(fr, r.sprite((*ws, n, host, side, int(at[0] - x)), lambda: bubble(ws, n, host, at[0] - x, side)), x, at[1], .82 + .18 * pop((t - g[0][1] + .04) / .15))
+# ---- frames -------------------------------------------------------------------
+BEAT = dict(zip([i for i, l in enumerate(LINES) if l['who'] == 'H'], ['curious', 'worried', 'shock', 'curious', 'happy']))
+def host(f, t, i):
+    l = LINES[i]; age = t - l['from']; md = BEAT[i]; o, b = r.opn[f], r.beat[f]; n = lambda a, p=0.: float(np.sin(t * a + p) * .6 + np.sin(t * a * 1.73 + p * 2 + 1) * .4); hit = float(np.exp(-age * 5) * np.sin(age * 16))
+    brow = {'curious': 5, 'worried': 4, 'shock': 10, 'happy': 6}[md] + 5 * b; gaze = 5. if age < .55 or (md == 'curious' and age < 1.2) else 1.2 * n(.9)      # first a look at the mascot, then at us
+    src = r.face(r.NOBOT, min(1.15, o * 1.12), r.rnd[f], r.blink(t), brow, gaze); lift = {'curious': .7, 'worried': .3, 'shock': 1.2, 'happy': 1.}[md]
+    c, a = r.body(src, 2.2 * n(1.3) + 4.6 * n(2.7, 1) * b + (2.6 if gaze > 4 else 0) + 5 * hit * (md == 'shock'), 7 * n(.9, 2) + 5 * b, 5 * n(1.5) - 13 * b - 26 * max(0, hit), 4 * n(1.6, 1) - 20 * b * lift * (.6 + .4 * n(3.4)), -30 * b * lift * (.7 + .3 * n(2.9, 2)), 6 * np.sin(t * 1.9), 9 * n(.7) + 6 * n(2.2) * b)
+    dx = 5 * n(.4, 3); bg = cv2.warpAffine(r.PLATE, np.float32([[1.012, 0, -6.5 + dx], [0, 1.012, -11]]), (W, H), borderMode=cv2.BORDER_REPLICATE); a = a[..., None]; fr = (bg * (1 - a) + c * a).astype(np.float32); fr[1500:, 735:] = r.NOBOT[1500:, 735:]; fr[1660:] = r.NOBOT[1660:]
+    wide = l['shot'] == 'host-wide'
+    if wide:
+        m = cv2.imread(f'{DIR}/f3d/{f:04}.png', -1).astype(np.float32); sz = 430; m = cv2.resize(m, (sz, sz), interpolation=cv2.INTER_AREA); foot = .5 + (1.13 * .5) / (9.4 * np.tan(np.deg2rad(9.5))); y0, x0 = int(1530 - sz * foot), 905 - sz // 2; sh = np.exp(-((r.XX - 905) / 95) ** 2 - ((r.YY - 1530) / 10) ** 2)[..., None] * .5; fr *= 1 - sh
+        x1 = min(W, x0 + sz); al = m[:, :x1 - x0, 3:] / 255; fr[y0:y0 + sz, x0:x1] = fr[y0:y0 + sz, x0:x1] * (1 - al) + m[:, :x1 - x0, :3] * al
+    Z, cx, cy = (1.0 + .035 * age, 600, 1050) if wide else (1.42 + .05 * age + .05 * float(np.exp(-age * 6)), 530, 930); cx += 5 * n(.6); cy += 5 * n(.5, 2); x0, y0 = min(max(cx - W / 2 / Z, 0), W - W / Z), min(max(cy - (.5 if wide else .53) * H / Z, 0), H - H / Z)
+    fr = cv2.warpAffine(np.clip(fr, 0, 255), np.float32([[Z, 0, -x0 * Z], [0, Z, -y0 * Z]]), (W, H), borderMode=cv2.BORDER_REPLICATE); return fr, ((575 - x0) * Z, (585 - y0) * Z)
+def render(f):
+    t = f / FPS; i = line(t); l = LINES[i]; k = l['shot']
+    if k.startswith('host'): fr, head = host(f, t, i); at = (head[0], max(head[1] - 80, 330)); side = False
+    else: fr = cv2.imread(f'{DIR}/f3d/{f:04}.jpg').astype(np.float32); side = k.startswith('screen'); at = (560, 1235) if side else (345, 590)
+    fr *= VIG; age = t - l['from']
+    if i and age < .09: fr = np.clip(fr * (1.28 - 3 * age), 0, 255)
+    if i == 0:
+        for j, (y, t1) in enumerate(((175, .0), (292, .75))):
+            if t >= t1: r.paste(fr, r.sprite(f'hook{j}', lambda: hook(j)), W / 2, y, .6 + .4 * pop((t - t1 + .05) / .25))
+        at = (at[0], max(at[1], 455))
+    caption(fr, t, i, at, side); last = LINES[-1]; t2 = say(last, 1)
+    if i == len(LINES) - 1 and t > t2: q = t - t2; r.paste(fr, r.sprite('sub', subscribe), W / 2, 1650, pop(q / .3) * (1 - .08 * float(np.exp(-((q - .9) / .09) ** 2))))
+    return np.clip(fr, 0, 255).astype(np.uint8)
+VIG = (1 - .32 * np.clip(((r.XX / W - .5) ** 2 + (r.YY / H - .5) ** 2) * 1.6, 0, 1))[..., None]
+def part(a):
+    i, f0, f1, d = a; fn = f'{d}/{i:02}.mp4'; p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '19', '-pix_fmt', 'yuv420p', fn], stdin=subprocess.PIPE)
+    for f in range(f0, f1): p.stdin.write(render(f).tobytes())
+    p.stdin.close(); assert p.wait() == 0; return fn
+# ---- sound: voice, soft beat, pops and whooshes, all made here ------------------
+def sound(fn):
+    sr = 44100; v = np.interp(np.arange(int(N / FPS * sr)) / sr, np.arange(len(r.WAV)) / r.SR, r.WAV); m = np.zeros(len(v)); g = np.random.default_rng(2)
+    def add(t, x, a):
+        i = max(0, int(t * sr)); x = x[:max(0, len(m) - i)]; m[i:i + len(x)] += x * a
+    T = lambda d: np.arange(int(d * sr)) / sr
+    blip = lambda a, b, d: np.sin(2 * np.pi * np.cumsum(np.linspace(a, b, int(d * sr))) / sr) * np.exp(-T(d) * 5 / d); nz = lambda d, k: np.convolve(g.standard_normal(int(d * sr)), np.ones(k) / k, 'same') * np.sin(np.pi * T(d) / d) ** 2
+    for i, l in enumerate(LINES):
+        if i: add(l['from'] - .1, nz(.28, 9), .5)
+        if l['shot'].startswith('screen') and not LINES[i - 1]['shot'].startswith('screen'): add(l['from'] + .05, blip(260, 720, .3), .16); add(l['from'] + .55, blip(150, 60, .16), .5); add(l['from'] + .6, blip(880, 1320, .2), .1)
+        if l['shot'] == 'screen-book': add(l['start'] + 1.72, blip(130, 45, .28), .8); add(l['start'] + 1.72, nz(.1, 3), .5)
+        for n_, _ in SLIPS.get(i, []): add(say(l, n_) - .05, nz(.16, 2), .3); add(say(l, n_), blip(620, 940, .1), .16)
+    for _, q in PH: add(q[0][1] - .04, blip(700, 1000, .06), .05)
+    add(say(LINES[-1], 1), blip(660, 1320, .35), .15); bpm = 104; b = 60 / bpm
+    for k in range(int(N / FPS / b) + 1):
+        root = [110, 110, 87.3, 98][k // 4 % 4]
+        if k % 2 == 0: add(k * b, blip(120, 48, .2), .22)
+        else: add(k * b, nz(.09, 2), .07)
+        add((k + .5) * b, nz(.035, 1), .035)
+        for q in (2, 2.4 if root > 90 else 2.52, 3): add(k * b + (.5 * b if k % 2 else 0), np.sin(2 * np.pi * root * q * T(.32)) * np.exp(-T(.32) * 11), .032)
+        add(k * b, np.sin(2 * np.pi * root * T(b)) * np.exp(-T(b) * 4), .08)
+    x = np.clip(v * 1.0 + m * .75, -1, 1)
+    with wave.open(fn, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((x * 32767).astype(np.int16).tobytes())
+if __name__ == '__main__':
+    if MODE == 'plan': plan(); sys.exit()
+    if '--still' in ARGS:
+        with Pool(4) as p: im = p.map(render, [int(float(x) * FPS) for x in ARGS[-1].split(',')])
+        h = (len(im) + 1) // 2; im += [im[-1] * 0] * (2 * h - len(im)); cv2.imwrite(OUT, cv2.resize(np.vstack([np.hstack(im[:h]), np.hstack(im[h:])]), None, fx=.34, fy=.34, interpolation=cv2.INTER_AREA)); sys.exit()
+    with tempfile.TemporaryDirectory() as d:
+        with Pool(4) as p: fs = p.map(part, [(i, a, min(N, a + 40), d) for i, a in enumerate(range(0, N, 40))], chunksize=1)
+        open(f'{d}/l.txt', 'w').write(''.join(f"file '{f}'\n" for f in fs)); sound(f'{d}/a.wav')
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{d}/l.txt', '-i', f'{d}/a.wav', '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5', '-ar', '44100', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', OUT], check=True)
+    print('done', round(N / FPS, 1), 's')

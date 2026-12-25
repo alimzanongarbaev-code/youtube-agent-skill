@@ -107,7 +107,7 @@ def face(src, o, r, b, brow, gaze):
     return res
 
 # ---- body, head, hand ----------------------------------------------------
-wHead = 1 - ss(YY + .12 * (XX - 540), 985, 1125); wHand = 1 - ss(np.sqrt(((XX - 245) / 165) ** 2 + ((YY - 1430) / 165) ** 2), .95, 1.38)
+wHead = 1 - ss(YY + .12 * (XX - 540), 985, 1125); wHand = (1 - ss(np.sqrt(((XX - 245) / 165) ** 2 + ((YY - 1430) / 165) ** 2), .95, 1.38)) * (1 - ss(XX, 318, 400))
 hgt = np.clip((1640 - YY) / 1000, 0, 1)
 def body(src, rot, tx, ty, hrot, hy_, breathe, sway):
     sx, sy = XX - sway * hgt, YY + breathe * hgt
