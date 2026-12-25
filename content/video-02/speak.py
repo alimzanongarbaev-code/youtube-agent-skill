@@ -1,10 +1,16 @@
 # Voices the dialogue. Usage: python speak.py <voice model .onnx> <out dir>
-import sys, json, wave, numpy as np
+import sys, json, wave, subprocess, numpy as np
 from piper import PiperVoice, SynthesisConfig
 model, out = sys.argv[1], sys.argv[2]
 v = PiperVoice.load(model)
 SPEAKER = {'H': 1, 'C': 3}          # H: male (M1 Iseke), C: female (F1 Raya)
 SAY = {'AI-МЕН': 'эй ай мен', 'AI-дың': 'эй айдың', 'AI-ды': 'эй айды', 'AI-ға': 'эй айға', 'AI': 'эй ай', 'Claude-пын': 'Клодпын', 'Claude': 'Клод', 'Anthropic': 'Антропик'}
+def deepen(x, sr):
+    # host: lower and heavier (about 2 semitones down), warm lows, softened highs
+    f = (f'asetrate={int(sr * .885)},aresample={sr},atempo=1.06,highpass=f=55,equalizer=f=130:t=q:w=1:g=4,'
+         'equalizer=f=3200:t=q:w=1:g=-2.5,treble=g=-4:f=6000,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120')
+    r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-af', f, '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-'], input=x.astype(np.float32).tobytes(), capture_output=True, check=True)
+    return np.frombuffer(r.stdout, np.float32).copy()
 t, lines, chapters, track, sr, ch, n = 0.0, [], [], [], 22050, '', 0
 for row in open('dialog.txt', encoding='utf8').read().strip().split('\n'):
     if row.startswith('#'):
@@ -14,6 +20,7 @@ for row in open('dialog.txt', encoding='utf8').read().strip().split('\n'):
     parts = list(v.synthesize(spoken, SynthesisConfig(speaker_id=SPEAKER[who], length_scale=1.08)))
     sr = parts[0].sample_rate
     x = np.concatenate([np.concatenate([p.audio_float_array, np.zeros(int(sr * .18), np.float32)]) for p in parts])
+    if who == 'H': x = deepen(x, sr)
     x = x / max(np.abs(x).max(), 1e-6) * .85
     lead = .7 if who == 'C' else .25
     start = t + lead
