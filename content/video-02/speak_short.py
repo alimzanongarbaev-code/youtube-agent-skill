@@ -1,5 +1,6 @@
 """Natural voices for one Short, plus the real time of every word for the lips.
-python speak_short.py <voice.onnx> <vosk kazakh model dir> <script.txt> <out dir>
+python speak_short.py <voice.onnx> <vosk kazakh model dir> <script.txt> <out dir> [recording.wav takes.txt]
+With a recording, takes.txt gives the seconds of each phrase in it; Claude's lines become a cartoon voice.
 Script rows: shot|H or C|text."""
 import sys, json, re, wave, subprocess, numpy as np, vosk
 from difflib import SequenceMatcher
@@ -22,8 +23,23 @@ def align(x, text):                               # word times from speech recog
         e = [h['end'] - pad / SR for h in hs if res[i][1] < h['end'] - pad / SR <= res[i + 1][1] + .02]
         if e: res[i][2] = min(res[i][2], max(e))
     return res, SequenceMatcher(None, ref, hyp).ratio()
+REC = None
+if len(sys.argv) > 6:
+    import soundfile as sf, pyworld as pw
+    REC, SR = sf.read(sys.argv[5]); TAKES = iter(open(sys.argv[6]).read().split())
+    CAST = {'H': (0, 1.05, 'highpass=f=65,afftdn=nr=10:nf=-45,equalizer=f=125:t=q:w=1:g=3,equalizer=f=350:t=q:w=1:g=-1.5,equalizer=f=3200:t=q:w=1:g=1.5,acompressor=threshold=-22dB:ratio=3:attack=6:release=110,atempo=1.05'),
+            'C': (0, 1.1, 'highpass=f=110,equalizer=f=2800:t=q:w=1:g=2,acompressor=threshold=-22dB:ratio=2.5:attack=6:release=100,atempo=1.1')}
+    def cut(span):                                # joins the good parts, each edge moved to the quietest spot nearby
+        o = []
+        for a, b in (map(float, z.split('-')) for z in span.split('+')):
+            def q(c): i = int((c - .06) * SR); e = np.convolve(REC[i:i + int(.12 * SR)] ** 2, np.ones(400) / 400, 'same'); return i + int(e[200:-200].argmin()) + 200
+            y = REC[q(a):q(b)].copy(); k = np.linspace(0, 1, SR // 125); y[:len(k)] *= k; y[-len(k):] *= k[::-1]; o.append(y)
+        return np.concatenate(o)
+    def cartoon(x, pitch=1.62, form=1.18):
+        x = x.astype(np.float64); f0, tt = pw.harvest(x, SR, f0_floor=60, f0_ceil=350); sp = pw.cheaptrick(x, f0, tt, SR); ap = pw.d4c(x, f0, tt, SR); m = np.exp(np.log(f0[f0 > 0]).mean()); f0 = np.where(f0 > 0, m * pitch * (np.maximum(f0, 1) / m) ** 1.15, 0)
+        n = sp.shape[1]; c = np.clip(np.arange(n) / form, 0, n - 1); i = c.astype(int); w = c - i; j = np.minimum(i + 1, n - 1); g = lambda a: np.ascontiguousarray(a[:, i] * (1 - w) + a[:, j] * w); return pw.synthesize(f0, g(sp), g(ap), SR)
 def trim(x):
-    e = np.convolve(np.abs(x), np.ones(200) / 200, 'same'); k = np.where(e > .012)[0]; return x[max(0, k[0] - 300):k[-1] + 900]
+    e = np.convolve(np.abs(x), np.ones(200) / 200, 'same'); k = np.where(e > .02 * np.abs(x).max())[0]; return x[max(0, k[0] - SR // 70):k[-1] + SR // 25]
 def filt(x, f):
     a = ['-f', 'f32le', '-ar', str(SR), '-ac', '1']; r = subprocess.run(['ffmpeg', '-loglevel', 'error', *a, '-i', '-', '-af', f, *a, '-'], input=x.astype(np.float32).tobytes(), capture_output=True, check=True)
     return np.frombuffer(r.stdout, np.float32).copy()
@@ -32,9 +48,11 @@ for row in open(script, encoding='utf8').read().strip().split('\n'):
     shot, who, text = row.split('|'); sp, pace, f = CAST[who]; frm = t; t += .12 if lines else .3; says = []
     if shot.startswith('screen') and not lines[-1]['shot'].startswith('screen'): t += .45      # room for the jump in
     for p in re.findall(r'[^.!?:]+[.!?:]*', text):
-        p = p.strip(); x = np.concatenate([c.audio_float_array for c in v.synthesize(p.replace('AI', 'эй ай'), SynthesisConfig(speaker_id=sp, length_scale=pace))])
+        p = p.strip(); x = (cartoon if who == 'C' else np.asarray)(cut(next(TAKES))) if REC is not None else np.concatenate([c.audio_float_array for c in v.synthesize(p.replace('AI', 'эй ай'), SynthesisConfig(speaker_id=sp, length_scale=pace))])
         x = filt(trim(x), f); x = x / np.abs(x).max() * .85
-        ws, q = align(x, p); score.append(q); says.append(dict(text=p, start=t, end=t + len(x) / SR, words=[[w, t + a, t + b] for w, a, b in ws])); track.append((t, x)); t += len(x) / SR + .13
+        ws, q = align(x, p); score.append(q); print(f'   {q:.2f} {len(x) / SR:.2f}s {p}'); n = int((ws[-1][2] + .16) * SR)
+        if REC is not None and n < len(x): x = x[:n].copy(); x[-SR // 20:] *= np.linspace(1, 0, SR // 20)          # breath and room noise after the last word
+        says.append(dict(text=p, start=t, end=t + len(x) / SR, words=[[w, t + a, t + b] for w, a, b in ws])); track.append((t, x)); t += len(x) / SR + .13
     lines.append(dict(shot=shot, who=who, text=text, start=says[0]['start'], end=says[-1]['end'], says=says, **{'from': frm})); t += .1
 total = t + .9; mix = np.zeros(int(total * SR) + 1, np.float32)
 for a, x in track: i = int(a * SR); mix[i:i + len(x)] += x
