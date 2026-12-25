@@ -1,7 +1,8 @@
 # The YouTube agent skill
 
-Eleven Claude skills that run a YouTube channel. Free, MIT, no signup, no API key, nothing to
-connect.
+Twelve Claude skills that run a YouTube channel. Free, MIT, and eleven of them need no signup, no API
+key and nothing to connect. The twelfth, `/yt-higgsfield`, makes images and clips through your own
+Higgsfield account, which costs credits, and it asks before it spends any.
 
 One of them writes your script off 21 hook formulas and scores the hook before you waste a take on
 it. One lints the title and the thumbnail as a single pairing, because writing them separately is
@@ -11,7 +12,7 @@ transcript into an edit decision list. One finds the Shorts already hiding insid
 goes and finds what is working in your niche and ranks it by how far each video beat its own
 channel, not by how big the channel is.
 
-**Nothing gets published until you do it.** These skills write. You upload.
+**Nothing gets published until you do it.** These skills write and draw. You upload.
 
 ## Install
 
@@ -47,7 +48,7 @@ Then spend ten minutes on [`templates/voice.md`](templates/voice.md). Copy it to
 my voice.md from these". Every skill reads that file. It matters more here than anywhere else,
 because you have to say the words out loud.
 
-## The eleven
+## The twelve
 
 | command | what it does |
 | --- | --- |
@@ -62,6 +63,7 @@ because you have to say the words out loud.
 | `/yt-seo` | The description, the tags that are worth having, and the three queries this should win. |
 | `/yt-chapters` | Chapters from a transcript, validated against YouTube's own rules so they render. |
 | `/yt-audit` | The whole channel, ending in ONE fix rather than twenty. |
+| `/yt-higgsfield` | Thumbnail images, B-roll and Shorts shots through Higgsfield, with the credit cost shown first. Needs a Higgsfield account. |
 
 ## The six tools
 
@@ -98,6 +100,10 @@ its views.
 
 **`/yt-viral` reads, it does not scrape.** Public listings only. It never logs in as you and never
 touches your credentials.
+
+**`/yt-higgsfield` is the paid one.** It uses your Higgsfield account and your credits, through the
+Higgsfield connector (`https://mcp.higgsfield.ai/mcp`) or their CLI. It shows an estimate and waits
+for a yes. Without an account it still writes the brief and the prompts.
 
 **Tags barely matter** and this pack says so instead of selling you a tag generator.
 
