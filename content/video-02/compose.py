@@ -1,5 +1,5 @@
 """One Short from the talking still (rig.py) and the 3D scenes (scene3d.js).
-python compose.py plan  <dir> <hero.png> <mask.png>            -> plan.json, bg.jpg
+EP=short-01.json python compose.py plan  <dir> <hero.png> <mask.png>            -> plan.json, bg.jpg
 python compose.py video <dir> <hero.png> <mask.png> <out.mp4> [--still sec,sec]
 <dir> holds voice.wav and timing.json from speak_short.py; render3d.js puts its frames in <dir>/f3d."""
 import sys, json, os, subprocess, tempfile, wave
@@ -9,7 +9,7 @@ os.environ['FPS'] = '30'
 import rig as r, numpy as np, cv2
 from rig import np, ss, pop, W, H, FPS, N, LINES, Image, ImageDraw, ImageFont
 from multiprocessing import Pool
-HOOK = (('AI ', 'өтірік айта ма?'), 'Өзінен сұрадым'); PX = 620            # PX: size of the small mascot render
+EP = json.load(open(os.environ['EP'])); HOOK = EP['hook']; PX = 620            # PX: size of the small mascot render
 def lips():                                       # mouth shape from the letters of each word at its real time
     V = {**dict.fromkeys('аәяё', (1., 1.06)), **dict.fromkeys('еэ', (.72, 1.12)), **dict.fromkeys('іиы', (.5, 1.14)), **dict.fromkeys('оө', (.8, .74)), **dict.fromkeys('ұүую', (.45, .66)), **dict.fromkeys('мбп', (0., 1.)), **dict.fromkeys('фв', (.12, 1.)), **dict.fromkeys('сзшжщчцтднл', (.24, 1.05)), **dict.fromkeys('рйкгқғңх', (.34, 1.))}
     K = 4; n = N * K; o, d = np.zeros(n), np.ones(n)
@@ -23,7 +23,7 @@ def lips():                                       # mouth shape from the letters
 r.opn, r.rnd = lips()
 def line(t): return max((i for i, l in enumerate(LINES) if t >= l['from']), default=0)
 def say(l, i): return l['says'][min(i, len(l['says']) - 1)]['start']
-SLIPS = {1: [(0, ('Өтірік', 'ЖОҚ!', 0)), (1, ('Қате', 'БОЛАДЫ!', 1))], 6: [(1, ('Сан', 'ТЕКСЕР!', 0)), (2, ('Дәрі', 'ТЕКСЕР!', 0)), (3, ('Ақша', 'ТЕКСЕР!', 0))]}
+SLIPS = {int(i): q for i, q in EP['slips'].items()}
 def plan():
     P = []
     for f in range(N):
@@ -36,7 +36,7 @@ def plan():
             if q: d['slip'] = [*q[-1][1], t - q[-1][0]]
         else:
             first = not LINES[i - 1]['shot'].startswith('screen'); kind = k.split('-')[1]
-            d.update(shot='screen', kind=kind, jump=first, on=(age - .5) if first else 1, k=t - {'guess': say(l, 0) + .5, 'book': l['start'] + .1, 'ask': say(l, 1)}[kind], push=float(ss(age, .3, 2)) if kind == 'book' else 1. if kind == 'ask' and age > 9 else 0.)
+            d.update(shot='screen', kind=kind, jump=first, on=(age - .5) if first else 1, k=t - {'guess': say(l, 0) + .5, 'book': l['start'] + .1, 'ask': say(l, 1), 'work': l['start'], 'try': l['start']}[kind], words=[t - b for q in l['says'] for _, b, _ in q['words']], push=float(ss(age, .3, 2)) if kind == 'book' else 1. if kind == 'ask' and age > 9 else 0.)
         P.append(d)
     json.dump(P, open(f'{DIR}/plan.json', 'w')); cv2.imwrite(f'{DIR}/bg.jpg', cv2.GaussianBlur(np.clip(r.PLATE * 1.1, 0, 255).astype(np.uint8), (0, 0), 5)); print(N, 'frames,', sum(p is not None for p in P), 'in 3D')
 # ---- text ---------------------------------------------------------------------
@@ -68,7 +68,7 @@ def caption(fr, t, i, at, side=False):
     ws = [w for w, _ in g]; n = sum(t >= b for _, b in g); wd = r.fit(' '.join(ws), 78, 560 if side else 860)[1] + 84
     x = at[0] + wd / 2 if side else min(max(at[0], wd / 2 + 40), W - wd / 2 - 40); x = min(x, W - wd / 2 - 24); r.paste(fr, r.sprite((*ws, n, host, side, int(at[0] - x)), lambda: bubble(ws, n, host, at[0] - x, side)), x, at[1], .82 + .18 * pop((t - g[0][1] + .04) / .15))
 # ---- frames -------------------------------------------------------------------
-BEAT = dict(zip([i for i, l in enumerate(LINES) if l['who'] == 'H'], ['curious', 'worried', 'shock', 'curious', 'happy']))
+BEAT = dict(zip([i for i, l in enumerate(LINES) if l['who'] == 'H'], EP['beats']))
 def host(f, t, i):
     l = LINES[i]; age = t - l['from']; md = BEAT[i]; o, b = r.opn[f], r.beat[f]; n = lambda a, p=0.: float(np.sin(t * a + p) * .6 + np.sin(t * a * 1.73 + p * 2 + 1) * .4); hit = float(np.exp(-age * 5) * np.sin(age * 16))
     brow = {'curious': 5, 'worried': 4, 'shock': 10, 'happy': 6}[md] + 5 * b; gaze = 5. if age < .55 or (md == 'curious' and age < 1.2) else 1.2 * n(.9)      # first a look at the mascot, then at us
@@ -110,6 +110,8 @@ def sound(fn):
         if i: add(l['from'] - .1, nz(.28, 9), .5)
         if l['shot'].startswith('screen') and not LINES[i - 1]['shot'].startswith('screen'): add(l['from'] + .05, blip(260, 720, .3), .16); add(l['from'] + .55, blip(150, 60, .16), .5); add(l['from'] + .6, blip(880, 1320, .2), .1)
         if l['shot'] == 'screen-book': add(l['start'] + 1.72, blip(130, 45, .28), .8); add(l['start'] + 1.72, nz(.1, 3), .5)
+        if l['shot'] == 'screen-work': [add(l['says'][0]['words'][j][2], blip(780, 1250, .14), .2) for j in (1, 2, 4)]
+        if l['shot'] == 'screen-try': add(say(l, 1) + .1, blip(130, 45, .28), .7)
         for n_, _ in SLIPS.get(i, []): add(say(l, n_) - .05, nz(.16, 2), .3); add(say(l, n_), blip(620, 940, .1), .16)
     for _, q in PH: add(q[0][1] - .04, blip(700, 1000, .06), .05)
     add(say(LINES[-1], 1), blip(660, 1320, .35), .15); bpm = 104; b = 60 / bpm
