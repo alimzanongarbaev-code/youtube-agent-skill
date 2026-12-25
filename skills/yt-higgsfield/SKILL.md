@@ -63,8 +63,8 @@ final. Ten finals to choose from is how a month of credits goes in an evening.
 ## Thumbnail
 
 1. Title and words come from `/yt-package`. Run `../yt-package/title.py` on the pairing if it has
-   not been run. It only compares Latin letters, so for a Kazakh or Russian title check by eye that
-   the thumbnail does not repeat it.
+   not been run. It sees through Kazakh noun endings but not verb forms or Russian ones, so check
+   those by eye.
 2. Write the prompt in this order: one subject, large; the expression or action; the one prop that
    explains the promise; a plain high-contrast background; where the empty space for the words is;
    `no text, no letters, no watermark`. 16:9.
