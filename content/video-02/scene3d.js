@@ -80,7 +80,7 @@ window.init = async (bgUrl) => {
 };
 const G = () => set.scr.g, text = (t, x, y, px, c, al = 'left', w = 900) => { const g = G(); g.font = F(px, w); g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(t, x, y); };
 const box = (x, y, w, h, r, c, st) => { const g = G(); g.beginPath(); g.roundRect(x, y, w, h, r); if (c) { g.fillStyle = c; g.fill(); } if (st) { g.strokeStyle = st; g.lineWidth = 8; g.stroke(); } };
-function screen(kind, on, k, w = []) {                   // k = seconds since the shot's key words
+function screen(kind, on, k, w = [], v = -9) {                   // k = seconds since the shot's key words
   const g = G(), W = 1536, H = 928; g.fillStyle = '#05070d'; g.fillRect(0, 0, W, H); if (on > 0) { g.save(); const h = H * ss(on, 0, .22); g.beginPath(); g.rect(0, H / 2 - h / 2, W, h); g.clip(); g.fillStyle = '#f3f5ff'; g.fillRect(0, 0, W, H);
     if (kind === 'guess') {
       text('Аспан түсі…', 110, 150, 124, '#161c30'); [['көк', 92, '#12b3a6'], ['сұр', 6, '#8b93ad'], ['қызыл', 2, '#8b93ad']].forEach(([w, p, c], i) => { const a = pop((k - .1 - i * .16) / .3); if (k < .1 + i * .16) return; const y = 340 + i * 190, q = ss(k, .3 + i * .16, 1.2 + i * .1);
@@ -93,6 +93,21 @@ function screen(kind, on, k, w = []) {                   // k = seconds since th
     } else if (kind === 'work') {                // one row fills up for every job that is named
       text('Менің тізімім', 110, 120, 88, '#161c30'); [['Мәтін жазу', 0, 1], ['Аудару', 2, 2], ['Кесте жасау', 3, 4]].forEach(([nm, i], r) => { const y = 310 + r * 215, a = w[i], q = ss(a, 0, .75); box(110, y - 82, 1316, 164, 40, '#e2e6f5'); if (q > 0) box(110, y - 82, Math.max(80, 1316 * q), 164, 40, '#12b3a6'); text(nm, 170, y, 98, q > .45 ? '#fff' : '#161c30');
         if (a > .7) { const z = pop((a - .7) / .25); g.save(); g.translate(1330, y); g.scale(z, z); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 58, 0, 7); g.fill(); g.strokeStyle = '#12b3a6'; g.lineWidth = 17; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(-26, 2); g.lineTo(-7, 22); g.lineTo(28, -20); g.stroke(); g.restore(); } });
+    } else if (kind === 'voice') {               // one voice is copied into a second, false one
+      const wave = (y, c, q, sh) => { for (let i = 0; i < 44; i++) { if (i / 44 > q) break; const h = 24 + 120 * Math.abs(Math.sin(i * 1.7 + sh) * Math.sin(i * .43 + 1)) * (.75 + .25 * Math.sin(k * 9 + i)); box(130 + i * 29, y - h / 2, 17, h, 8, c); } };
+      box(80, 60, 1376, 350, 50, '#fff'); text('Досымның даусы', 130, 130, 76, '#161c30'); wave(280, '#12b3a6', ss(k, 0, .9), 0);
+      if (k > 1.1) { const a = pop((k - 1.1) / .3); g.save(); g.translate(768, 680); g.scale(a, a); g.translate(-768, -680); box(80, 505, 1376, 350, 50, '#fff', '#d3262c'); text('AI көшірмесі', 130, 575, 76, '#d3262c'); wave(725, '#e5484d', ss(k, 1.3, 2.2), 0); g.restore(); }
+      if (k > 2.2) { const a = pop((k - 2.2) / .25); g.save(); g.translate(1210, 575); g.scale(a, a); box(-190, -58, 380, 116, 30, '#d3262c'); text('ЖАЛҒАН', 0, 4, 72, '#fff', 'center'); g.restore(); }
+    } else if (kind === 'call') {                 // hang up, then dial the number you know
+      const two = v > 0, a = two ? pop(v / .3) : 1, c = two ? '#12b3a6' : '#e5484d', dn = !two && k > .5; g.save(); g.translate(768, 464); g.scale(a, a); g.translate(-768, -464); box(90, 70, 1356, 790, 60, '#fff');
+      g.fillStyle = two ? '#c9f1ec' : '#e2e6f5'; g.beginPath(); g.arc(330, 330, 150, 0, 7); g.fill(); text(two ? 'Д' : '?', 330, 340, 170, two ? '#0c8f7d' : '#5a6382', 'center'); text(two ? 'Досым' : 'Бөтен нөмір', 540, 270, 118, '#161c30'); text(two ? 'Өзіңіз қоңырау шалыңыз' : dn ? 'Қоңырау аяқталды' : 'Қоңырау келді…', 540, 400, two ? 62 : 72, two ? '#0c8f7d' : dn ? '#d3262c' : '#5a6382', 'left', 800);
+      const r = 105 * (dn ? .92 : 1 + .06 * Math.sin(k * 11)); if (two) for (let i = 0; i < 3; i++) { const q = (v * .9 + i / 3) % 1; g.globalAlpha = .35 * (1 - q); g.fillStyle = c; g.beginPath(); g.arc(768, 680, 105 + 130 * q, 0, 7); g.fill(); g.globalAlpha = 1; }
+      g.fillStyle = c; g.beginPath(); g.arc(768, 680, r, 0, 7); g.fill(); g.save(); g.translate(768, two ? 684 : 696); g.rotate(two ? -2.3 : 0); g.strokeStyle = '#fff'; g.lineCap = 'butt'; g.lineWidth = 26; g.beginPath(); g.arc(0, 42, 62, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); g.fillStyle = '#fff'; for (const z of [-1, 1]) { g.save(); g.translate(56 * z, 16); g.rotate(.45 * z); g.beginPath(); g.roundRect(-21, -20, 42, 42, 9); g.fill(); g.restore(); } g.restore(); g.restore();
+    } else if (kind === 'lock') {                 // family password shuts the lock, then the SMS code is hidden
+      if (v < 0) { const sh = 1 - pop((k - 1.2) / .3), c = k > 1.2 ? '#12b3a6' : '#8b93ad'; g.save(); g.translate(400, 450 - 70 * sh); g.strokeStyle = c; g.lineWidth = 48; g.beginPath(); g.moveTo(-115, 60); g.lineTo(-115, -110); g.arc(0, -110, 115, Math.PI, 0); g.lineTo(115, sh > .4 ? -60 : 60); g.stroke(); g.restore(); box(210, 460, 380, 310, 56, c); g.fillStyle = '#fff'; g.beginPath(); g.arc(400, 590, 40, 0, 7); g.fill(); g.fillRect(384, 600, 32, 85);
+        text('Отбасылық', 690, 330, 98, '#161c30'); text('құпия сөз', 690, 445, 98, '#161c30'); box(690, 545, 710, 165, 40, '#fff', c); for (let i = 0; i < 6; i++) if (k > .25 + i * .15) { g.fillStyle = '#161c30'; g.beginPath(); g.arc(775 + i * 108, 628, 27, 0, 7); g.fill(); }
+      } else { const a = pop(v / .25); g.save(); g.translate(768, 464); g.scale(a, a); box(-640, -330, 1280, 400, 60, '#fff'); text('SMS', -570, -245, 72, '#5a6382', 'left', 800); text('Растау коды:', -570, -110, 100, '#161c30'); box(150, -185, 420, 150, 34, v > .7 ? '#161c30' : '#e2e6f5'); text(v > .7 ? '••••' : '4821', 360, -106, 110, v > .7 ? '#fff' : '#161c30', 'center');
+        if (v > .8) { const z = 1 + 1.4 * (1 - ss(v, .8, .98)); g.translate(0, 210); g.rotate(-.05); g.scale(z, z); box(-560, -105, 1120, 210, 34, '#fff4f4'); g.strokeStyle = '#d3262c'; g.lineWidth = 18; g.stroke(); text('ЕШКІМГЕ АЙТПА!', 0, 6, 108, '#d3262c', 'center'); } g.restore(); }
     } else if (kind === 'try') {
       const q = 'Клиентке хат жазып бер', c = Math.floor(clamp(k / 1.2) * q.length), v = w[5] ?? -9; box(250, 80, 1190, 160, 60, '#12b3a6'); text(q.slice(0, c), 310, 162, 78, '#fff'); if (k > 1.4) { box(96, 300, 1180, 540, 50, '#fff'); [980, 1040, 860, 1010, 620].forEach((L, i) => { const z = ss(k, 1.5 + i * .22, 1.8 + i * .22); if (z > 0) box(160, 360 + i * 88, L * z, 40, 20, i === 2 && v > .1 ? '#ffcf8a' : '#cfd5ea'); }); }
       if (v > .1) { const a = 1 + 1.4 * (1 - ss(v, .1, .28)); g.save(); g.translate(800, 590); g.rotate(-.12); g.scale(a, a); g.fillStyle = 'rgba(255,248,236,.95)'; g.strokeStyle = '#ff8a00'; g.lineWidth = 20; g.beginPath(); g.roundRect(-520, -115, 1040, 230, 34); g.fill(); g.stroke(); g.fillStyle = '#e67400'; g.font = F(112); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ӨЗІҢ ТЕКСЕР!', 0, 6); g.restore(); }
@@ -111,12 +126,12 @@ window.draw = (s) => {
   if (base) { look(0, 1.5, 9.4, 0, 1.13, 0, 19); turn = -.42 + .08 * n(t, .8); if (s.wave) { ra = 2.5 + .5 * Math.sin(t * 13); lean += 4; turn = -.1; } }
   if (!scr) set.glow.intensity = 0;
   if (s.shot === 'mascot') {
-    py = 3.0; pz = .35; ra = 1.12 + .12 * n(t, 2.4) + .3 * beat * n(t, 5); turn = -.1 + .1 * n(t, 1); if (s.drop) { px = 0; const j = clamp(age / .35); py += .5 * Math.sin(j * Math.PI); }
+    py = 3.0; pz = .35; ra = 1.12 + .12 * n(t, 2.4) + .3 * beat * n(t, 5); turn = -.1 + .1 * n(t, 1); if (s.drop) { const j = clamp(age / .5); hop += .3 * Math.sin(j * Math.PI); if (j < 1) { la = -2.4; ra = 2.0; } else sq -= .16 * Math.exp(-(age - .5) * 8) * Math.cos((age - .5) * 20); }
     const z = 14.6 - .3 * age; look(.95 + .1 * n(t, .7), 4.7 + .05 * n(t, .8, 2), z, .74, 4.1, 0, 30); set.bg.position.set(0, 5.4, -9);
   }
   if (scr) {
     const j = s.jump ? clamp((age - .05) / .5) : 1, land = age - .55; px = -1.35 - 3.6 * (1 - j); pz = 1.75; hop += 3.1 * (1 - j) + 1.7 * Math.sin(j * Math.PI); if (s.jump && land > 0 && land < .4) sq -= .22 * Math.exp(-land * 9) * Math.cos(land * 22); if (j < 1) { lean = -22 * (1 - j) - 8; la = -2.3; ra = 2.3; }
-    turn += .22; ra += .55 + .5 * ss(s.k, -.2, .2) * (1 - ss(s.k, 1.2, 1.6)); const p = s.push || 0; look(.1 + .08 * n(t, .6), 3.9 + .1 * p, 17.6 - .5 * p - .06 * age, .02, 2.5 + .15 * p, 0, 30); set.bg.position.set(0, 4.2, -9); screen(s.kind, s.on, s.k, s.words);
+    turn += .22; ra += .55 + .5 * ss(s.k, -.2, .2) * (1 - ss(s.k, 1.2, 1.6)); const p = s.push || 0; look(.1 + .08 * n(t, .6), 3.9 + .1 * p, 17.6 - .5 * p - .06 * age, .02, 2.5 + .15 * p, 0, 30); set.bg.position.set(0, 4.2, -9); screen(s.kind, s.on, s.k, s.words, s.second);
   }
   set.key.target.position.set(px, py + 1, pz); set.key.position.set(-6, 7.5 + py, 6 + pz);
   const r = M.root; r.position.set(px, py + hop, pz); r.rotation.y = turn; r.scale.setScalar(scr ? .92 : 1); M.body.scale.set(1 - sq * .6, 1 + sq, 1 - sq * .6); M.body.position.y = 1.12 + .03 * n(t, 2.6); M.body.rotation.z = -lean * Math.PI / 180; M.body.rotation.x = .04 + .1 * beat * n(t, 4);

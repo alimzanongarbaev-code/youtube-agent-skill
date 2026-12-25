@@ -32,11 +32,11 @@ def plan():
         if k == 'host': P.append(None); continue
         if k == 'host-wide': d.update(shot='perch', w=PX, h=PX, wave=i == len(LINES) - 1 and t > say(l, 1) - .2)
         elif k.startswith('mascot'):
-            d.update(shot='mascot'); q = [(say(l, n) - .05, x) for n, x in SLIPS[i] if t >= say(l, n) - .05]
+            d.update(shot='mascot', drop='phone' in EP and i == 1); q = [(say(l, n) - .05, x) for n, x in SLIPS[i] if t >= say(l, n) - .05]
             if q: d['slip'] = [*q[-1][1], t - q[-1][0]]
         else:
             first = not LINES[i - 1]['shot'].startswith('screen'); kind = k.split('-')[1]
-            d.update(shot='screen', kind=kind, jump=first, on=(age - .5) if first else 1, k=t - {'guess': say(l, 0) + .5, 'book': l['start'] + .1, 'ask': say(l, 1), 'work': l['start'], 'try': l['start']}[kind], words=[t - b for q in l['says'] for _, b, _ in q['words']], push=float(ss(age, .3, 2)) if kind == 'book' else 1. if kind == 'ask' and age > 9 else 0.)
+            d.update(shot='screen', kind=kind, jump=first, on=(age - .5) if first else 1, k=t - {'guess': say(l, 0) + .5, 'book': l['start'] + .1, 'ask': say(l, 1), 'work': l['start'], 'try': l['start'], 'voice': l['start'], 'call': l['start'], 'lock': l['start']}[kind], second=t - say(l, 1) if len(l['says']) > 1 else -9., words=[t - b for q in l['says'] for _, b, _ in q['words']], push=float(ss(age, .3, 2)) if kind == 'book' else 1. if kind == 'ask' and age > 9 else 0.)
         P.append(d)
     json.dump(P, open(f'{DIR}/plan.json', 'w')); cv2.imwrite(f'{DIR}/bg.jpg', cv2.GaussianBlur(np.clip(r.PLATE * 1.1, 0, 255).astype(np.uint8), (0, 0), 5)); print(N, 'frames,', sum(p is not None for p in P), 'in 3D')
 # ---- text ---------------------------------------------------------------------
@@ -53,6 +53,11 @@ def bubble(words, n, host, tail, side):           # words already said change co
     else: tx = p + w / 2 + max(-w / 2 + 70, min(w / 2 - 70, tail)); d.polygon([(tx - 28, p + h - 2), (tx + 28, p + h - 2), (tx + 4, p + h + 38)], fill=col)
     a, b = ' '.join(words[:n]), ' '.join(words[n:]); on, off = ((214, 40, 57, 255), (22, 26, 44, 255)) if host else ((255, 255, 255, 255), (2, 44, 42, 255))
     runs(d, p + 42, m, [(a + (' ' if a and b else ''), on), (b, off)], f); return im
+def phone():                                     # incoming call beside the host
+    w, h = 330, 640; im = Image.new('RGBA', (w + 40, h + 40)); d = ImageDraw.Draw(im); d.rounded_rectangle((8, 14, w + 32, h + 34), 62, fill=(0, 0, 0, 90)); d.rounded_rectangle((20, 14, w + 20, h + 14), 56, fill=(16, 18, 26, 255)); d.rounded_rectangle((34, 28, w + 6, h), 44, fill=(28, 44, 84, 255)); m = w / 2 + 20
+    d.ellipse((m - 68, 100, m + 68, 236), fill=(52, 226, 200, 255)); d.text((m, 168), EP['phone'][0], font=ImageFont.truetype(r.FONT, 84), fill=(16, 22, 42), anchor='mm'); d.text((m, 298), EP['phone'], font=r.fit(EP['phone'], 66, 270)[0], fill='white', anchor='mm'); d.text((m, 362), 'қоңырау…', font=ImageFont.truetype(r.FONT, 36), fill=(170, 186, 220), anchor='mm')
+    for x, c in ((m - 72, (229, 72, 77)), (m + 72, (38, 190, 110))): d.ellipse((x - 48, 480, x + 48, 576), fill=c)
+    return im
 def subscribe():
     im = Image.new('RGBA', (620, 190)); d = ImageDraw.Draw(im); d.rounded_rectangle((20, 24, 600, 176), 76, fill=(0, 0, 0, 90)); d.rounded_rectangle((20, 14, 600, 166), 76, fill=(230, 33, 44, 255)); d.text((310, 90), 'ЖАЗЫЛУ', font=ImageFont.truetype(r.FONT, 88), fill='white', anchor='mm'); return im
 PH = []                                           # phrases of at most 3 short words, at the time they are spoken
@@ -91,6 +96,7 @@ def render(f):
         for j, (y, t1) in enumerate(((175, .0), (292, .75))):
             if t >= t1: r.paste(fr, r.sprite(f'hook{j}', lambda: hook(j)), W / 2, y, .6 + .4 * pop((t - t1 + .05) / .25))
         at = (at[0], max(at[1], 455))
+        if 'phone' in EP: z = np.sin(t * 60) * (np.sin(t * 5) > -.3); key = int(round(z * 2)); r.paste(fr, r.sprite(('phone', key), lambda: phone().rotate(9 + key * 1.2, expand=True, resample=Image.BICUBIC)), 205 + 4 * z, 1120, .3 + .7 * pop(t / .3))
     caption(fr, t, i, at, side); last = LINES[-1]; t2 = say(last, 1)
     if i == len(LINES) - 1 and t > t2: q = t - t2; r.paste(fr, r.sprite('sub', subscribe), W / 2, 1650, pop(q / .3) * (1 - .08 * float(np.exp(-((q - .9) / .09) ** 2))))
     return np.clip(fr, 0, 255).astype(np.uint8)
@@ -113,6 +119,12 @@ def sound(fn):
         if l['shot'] == 'screen-work': [add(l['says'][0]['words'][j][2], blip(780, 1250, .14), .2) for j in (1, 2, 4)]
         if l['shot'] == 'screen-try': add(say(l, 1) + .1, blip(130, 45, .28), .7)
         for n_, _ in SLIPS.get(i, []): add(say(l, n_) - .05, nz(.16, 2), .3); add(say(l, n_), blip(620, 940, .1), .16)
+    if 'phone' in EP:
+        for a in (0, .22, .9, 1.12): add(a, blip(1050, 1050, .2) + blip(1320, 1320, .2), .12)
+    for l in LINES:
+        if l['shot'] == 'screen-call': add(l['start'] + .5, blip(480, 180, .2), .35); [add(say(l, 1) + .1 + a, blip(430, 430, .5), .1) for a in (0, .9)]
+        if l['shot'] == 'screen-lock': add(l['start'] + 1.25, blip(300, 90, .1), .8); add(l['start'] + 1.33, blip(1500, 900, .06), .3); add(say(l, 1) + .85, blip(130, 45, .28), .8)
+        if l['shot'] == 'screen-voice': add(l['start'] + 1.1, blip(300, 900, .25), .2); add(l['start'] + 2.2, blip(220, 90, .2), .5)
     for _, q in PH: add(q[0][1] - .04, blip(700, 1000, .06), .05)
     add(say(LINES[-1], 1), blip(660, 1320, .35), .15); bpm = 104; b = 60 / bpm
     for k in range(int(N / FPS / b) + 1):
