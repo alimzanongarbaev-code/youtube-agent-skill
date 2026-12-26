@@ -45,6 +45,25 @@ def backed_up(path):
                 and git(path, "remote").stdout.strip())
 
 
+def refresh(path):
+    """Bring in what other sessions saved. Returns an error message, or None."""
+    if not backed_up(path):
+        return None
+    # Two sessions adding a line at the same spot is normal here, not a conflict: keep both.
+    attributes = path / ".git/info/attributes"
+    attributes.parent.mkdir(exist_ok=True)
+    attributes.write_text("memory.md merge=union\n")
+    branch = git(path, "branch", "--show-current").stdout.strip()
+    if not git(path, "ls-remote", "--heads", "origin", branch).stdout.strip():
+        return None  # a new, empty repo
+    r = git(path, "fetch", "-q", "origin", branch)
+    if r.returncode == 0:
+        r = git(path, "merge", "-q", "--no-edit", "FETCH_HEAD")
+        if r.returncode:
+            git(path, "merge", "--abort")
+    return (r.stderr or r.stdout).strip() or "could not merge" if r.returncode else None
+
+
 def sync(path, files, message):
     """Commit the named files and push them. Returns True only when the remote has them."""
     if not backed_up(path):
@@ -59,6 +78,11 @@ def sync(path, files, message):
                 print(f"NOT BACKED UP: git {step[0]} failed: {(r.stderr or r.stdout).strip()}")
                 return False
     r = git(path, "push", "-q", "-u", "origin", "HEAD")
+    if r.returncode and "rejected" in r.stderr:  # another session pushed first
+        if problem := refresh(path):
+            print(f"NOT BACKED UP: another session saved too, and the two did not merge: {problem}")
+            return False
+        r = git(path, "push", "-q", "-u", "origin", "HEAD")
     if r.returncode:
         print(f"NOT BACKED UP: saved and committed here, but the push failed: {r.stderr.strip()}")
         return False
@@ -117,7 +141,10 @@ def main():
     path = store()
     if cmd == "where":
         print(path, "(backed up)" if backed_up(path) else "(NOT backed up)")
-    elif cmd == "show":
+        return
+    if cmd in ("show", "add", "forget") and (problem := refresh(path)):
+        print(f"warning: could not load what other sessions saved: {problem}")
+    if cmd == "show":
         n = 0
         for line in read(path).splitlines():
             if line.startswith("- "):

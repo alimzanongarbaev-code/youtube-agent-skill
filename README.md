@@ -88,9 +88,10 @@ Two more skills, added in this fork.
 | `/yt-memory` | Keeps your settings and notes between cloud sessions, in a private repo of your own. |
 | `/yt-voice` | Kazakh voiceover from text, in a stock voice or in yours, made on the machine it runs on. |
 
-`/yt-voice` is the one tool here with dependencies: `voice.py setup` downloads several GB. The Kazakh
-voices are trained on [ISSAI KazakhTTS](https://github.com/IS2AI/Kazakh_TTS), CC BY 4.0, which asks
-for credit.
+`/yt-voice` is the one tool here with dependencies: `voice.py setup` downloads about 10 GB. The stock
+Kazakh voices are trained on [ISSAI KazakhTTS](https://github.com/IS2AI/Kazakh_TTS), CC BY 4.0, which
+asks for credit. Your own voice is made with [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice),
+whose model is CC BY-NC 4.0: **not for a monetised video.**
 
 ## The fine print
 
