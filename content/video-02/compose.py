@@ -9,6 +9,7 @@ os.environ['FPS'] = '30'
 import rig as r, numpy as np, cv2
 from rig import np, ss, pop, W, H, FPS, N, LINES, Image, ImageDraw, ImageFont
 from multiprocessing import Pool
+import stage as g3
 EP = json.load(open(os.environ['EP'])); HOOK = EP['hook']; PX = 620            # PX: size of the small mascot render
 def lips():                                       # mouth shape from the letters of each word at its real time
     V = {**dict.fromkeys('аәяё', (1., 1.06)), **dict.fromkeys('еэ', (.72, 1.12)), **dict.fromkeys('іиы', (.5, 1.14)), **dict.fromkeys('оө', (.8, .74)), **dict.fromkeys('ұүую', (.45, .66)), **dict.fromkeys('мбп', (0., 1.)), **dict.fromkeys('фв', (.12, 1.)), **dict.fromkeys('сзшжщчцтднл', (.24, 1.05)), **dict.fromkeys('рйкгқғңх', (.34, 1.))}
@@ -35,13 +36,15 @@ def acting(f):                                    # what the head does: turn, no
     if md == 'curious': k['roll'] += 6; k['brow'] = 10 + 10 * b
     if md == 'happy': k['smile'] = .45 + .35 * end; k['yaw'] *= .7
     k.update(eye=eye * (1 - r.blink(t)), lip=.0 if o < .04 else .04 + .46 * min(o, 1.1), pucker=max(0, 1 - d) * 38 * min(1, o * 3), spread=max(0, d - 1) * 40 * min(1, o * 2)); return k
-BEAT = {}
+BEAT = {}; STAGE = []
 def plan():
     P = []
     for f in range(N):
         t = f / FPS; i = line(t); l = LINES[i]; age = t - l['from']; c = l['who'] == 'C'; k = l['shot']
         d = dict(rd=float(r.rnd[f]) if c else 1., t=t, age=age, o=float(r.opn[f] * 1.1) if c else 0., beat=float(r.beat[f]) if c else 0., blink=r.blink(t, .9), w=W, h=H)
-        if k == 'host': P.append(None); continue
+        if EP.get('stage'):
+            c = g3.camera(LINES, i, t); m = g3.mascot(LINES, i, t, d['o'], d['rd'], float(r.beat[f]), d['blink']); STAGE.append(dict(m, cam=c.tolist(), at=[float(x) for x in g3.project(c, g3.MASCOT)]))
+        if k == 'host' or EP.get('stage') and not k.startswith('screen'): P.append(None); continue
         if k == 'host-wide': d.update(shot='perch', w=PX, h=PX, wave=i == len(LINES) - 1 and t > say(l, 1) - .2)
         elif k.startswith('mascot'):
             d.update(shot='mascot', drop='phone' in EP and i == 1); q = [(say(l, n) - .05, x) for n, x in SLIPS[i] if t >= say(l, n) - .05]
@@ -49,7 +52,8 @@ def plan():
         else:
             first = not LINES[i - 1]['shot'].startswith('screen'); kind = k.split('-')[1]
             d.update(shot='screen', kind=kind, jump=first, on=(age - .5) if first else 1, k=t - {'guess': say(l, 0) + .5, 'book': l['start'] + .1, 'ask': say(l, 1), 'work': l['start'], 'try': l['start'], 'voice': l['start'], 'call': l['start'], 'lock': l['start']}[kind], second=t - say(l, 1) if len(l['says']) > 1 else -9., words=[t - b for q in l['says'] for _, b, _ in q['words']], push=float(ss(age, .3, 2)) if kind == 'book' else 1. if kind == 'ask' and age > 9 else 0.)
-        P.append(d)
+        d['panel'] = bool(EP.get('stage')); P.append(d)
+    if STAGE: json.dump(STAGE, open(f'{DIR}/stage.json', 'w'))
     BEAT.update(zip([i for i, l in enumerate(LINES) if l['who'] == 'H'], EP['beats'])); json.dump({f: acting(f) for f in range(N) if LINES[line(f / FPS)]['who'] == 'H'}, open(f'{DIR}/heads.json', 'w')); A = r.PA[..., None]; cv2.imwrite(f'{DIR}/green.png', np.clip(r.NOBOT * A + np.array([40, 200, 40.]) * (1 - A), 0, 255).astype(np.uint8)); json.dump(P, open(f'{DIR}/plan.json', 'w')); cv2.imwrite(f'{DIR}/bg.jpg', cv2.GaussianBlur(np.clip(r.PLATE * 1.1, 0, 255).astype(np.uint8), (0, 0), 5)); print(N, 'frames,', sum(p is not None for p in P), 'in 3D')
 # ---- text ---------------------------------------------------------------------
 def runs(d, x, y, parts, f, **k):
@@ -97,6 +101,8 @@ def host(f, t, i):
     live = os.path.exists(f'{DIR}/head/{f:04}.jpg'); src = head(f) if live else r.face(r.NOBOT, min(1.15, o * 1.12), r.rnd[f], r.blink(t), brow, gaze); q = .25 if live else 1.; lift = {'curious': .7, 'worried': .3, 'shock': 1.2, 'happy': 1.}[md]
     hq = .2 if i == 0 and 'phone' in EP else 1.     # the hand with the phone stays quiet
     c, a = r.body(src, q * (2.2 * n(1.3) + 4.6 * n(2.7, 1) * b + (2.6 if gaze > 4 else 0) + 5 * hit * (md == 'shock')), 7 * n(.9, 2) + 5 * b, 5 * n(1.5) - 13 * b - 26 * max(0, hit), hq * (4 * n(1.6, 1) - 20 * b * lift * (.6 + .4 * n(3.4))), -30 * hq * b * lift * (.7 + .3 * n(2.9, 2)), 6 * np.sin(t * 1.9), 9 * n(.7) + 6 * n(2.2) * b)
+    global LAYER; LAYER = c, a[..., None]
+    if EP.get('stage'): return
     dx = 5 * n(.4, 3); bg = cv2.warpAffine(r.PLATE, np.float32([[1.012, 0, -6.5 + dx], [0, 1.012, -11]]), (W, H), borderMode=cv2.BORDER_REPLICATE); a = a[..., None]; fr = (bg * (1 - a) + c * a).astype(np.float32); fr[1500:, 735:] = r.NOBOT[1500:, 735:]; fr[1660:] = r.NOBOT[1660:]
     wide = l['shot'] == 'host-wide'
     if wide:
@@ -104,7 +110,44 @@ def host(f, t, i):
         x1 = min(W, x0 + sz); al = m[:, :x1 - x0, 3:] / 255; fr[y0:y0 + sz, x0:x1] = fr[y0:y0 + sz, x0:x1] * (1 - al) + m[:, :x1 - x0, :3] * al
     Z, cx, cy = (1.0 + .035 * age, 600, 1050) if wide else (1.42 + .05 * age + .05 * float(np.exp(-age * 6)), 530, 930); cx += 5 * n(.6); cy += 5 * n(.5, 2); x0, y0 = min(max(cx - W / 2 / Z, 0), W - W / Z), min(max(cy - (.5 if wide else .53) * H / Z, 0), H - H / Z)
     fr = cv2.warpAffine(np.clip(fr, 0, 255), np.float32([[Z, 0, -x0 * Z], [0, Z, -y0 * Z]]), (W, H), borderMode=cv2.BORDER_REPLICATE); return fr, ((575 - x0) * Z, (585 - y0) * Z)
+BOOKS = np.zeros((H, W), np.uint8); cv2.fillPoly(BOOKS, [np.array([[769, 1512], [840, 1505], [1080, 1512], [1080, 1720], [735, 1700], [735, 1618], [755, 1610], [755, 1560], [769, 1555]])], 1)
+NEAR = BOOKS.astype(np.float32); NEAR[1642:] = 1; NEAR = cv2.GaussianBlur(NEAR, (0, 0), 1.2)[..., None]
+if EP.get('stage'): DEPTH = g3.depth_map(r.PA, BOOKS); SG = json.load(open(f'{DIR}/stage.json')) if MODE == 'video' else []
+def room(f, t, i):                                # the 3D room: far wall, host and table with depth, Blender mascot
+    a = SG[f]; c = np.array(a['cam']); blur = c[6]
+    if LINES[i]['who'] == 'H': host(f, t, i); col, al = LAYER
+    else: col, al = r.body(r.NOBOT, .8 * np.sin(t), 0, 0, 0, 0, 6 * np.sin(t * 1.9), 5 * np.sin(t * .7)); al = al[..., None]
+    col = col * (1 - NEAR) + r.NOBOT * NEAR; al = np.maximum(al, NEAR); mid = np.dstack([col * al, al * 255]).astype(np.float32)
+    if blur > 3.2: k = NEAR * float(np.clip((blur - 3) / 5, 0, 1)) + (1 - float(np.clip((blur - 3) / 5, 0, 1))); mid = mid * k + cv2.GaussianBlur(mid, (0, 0), (blur - 3) * .9 + .3) * (1 - k)
+    bg = r.PLATE if blur < .3 else cv2.GaussianBlur(r.PLATE, (0, 0), blur * .9)
+    fr = cv2.remap(g3.pad(bg), *g3.warp(c, 51.), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); m = cv2.remap(g3.pad(mid), *g3.warp(c, DEPTH), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT); m = np.clip(m, 0, 255); fr = fr * (1 - m[..., 3:] / 255) + m[..., :3]
+    p = f'{DIR}/m3d/{f:04}.png'
+    if os.path.exists(p):
+        q = cv2.imread(p, -1); q = q if q.shape[0] == H else cv2.resize(q, (W, H), interpolation=cv2.INTER_CUBIC); q = q.astype(np.float32); z = q[..., 3:] / 255; fr = fr * (1 - z) + q[..., :3] * z
+    return fr.astype(np.float32), c, a
+def room_frame(f):
+    t = f / FPS; i = line(t); l = LINES[i]; k = l['shot']; fr, c, a = room(f, t, i); fr *= VIG; age = t - l['from']
+    if l['who'] == 'H': x, y, _ = g3.project(c, g3.ray(575, 585, 38.8)); at = (x, max(y - 95, 330))
+    else: at = (a['at'][0], 925)
+    if k.startswith('screen') and age > .22:
+        p = cv2.imread(f'{DIR}/f3d/{f:04}.jpg'); h, w = 580, 960; p = cv2.resize(p, (w, h), interpolation=cv2.INTER_AREA); m = np.zeros((h + 80, w + 80), np.float32); card = np.zeros((h + 80, w + 80, 4), np.float32)
+        cv2.rectangle(m, (40 + 44, 40), (40 + w - 44, 40 + h), 1, -1); cv2.rectangle(m, (40, 40 + 44), (40 + w, 40 + h - 44), 1, -1); [cv2.circle(m, q, 44, 1, -1, cv2.LINE_AA) for q in ((84, 84), (w - 4, 84), (84, h - 4), (w - 4, h - 4))]
+        sh = np.roll(cv2.GaussianBlur(m, (0, 0), 13), 14, 0) * .55; card[40:40 + h, 40:40 + w, :3] = p[..., ::-1]; al = m + sh * (1 - m); card[..., :3] = card[..., :3] * (m / np.maximum(al, 1e-3))[..., None]; card[..., 3] = al * 255
+        r.paste(fr, cv2.warpAffine(card, cv2.getRotationMatrix2D((w / 2 + 40, h / 2 + 40), 1.2 * np.sin(t * 1.3), 1), (w + 80, h + 80)), W / 2, 520 + 6 * np.sin(t * 1.7), .55 + .45 * pop((age - .22) / .3))
+    for n_, x in SLIPS.get(i, []):
+        q = t - max(say(l, n_), l['from'] + .4) + .05; nx = [say(l, m_) for m_, _ in SLIPS[i] if m_ > n_]
+        if q >= 0 and (not nx or t < nx[0] - .05): r.paste(fr, r.sprite(('slip', i, n_), lambda: r.paper(*x)), W / 2 + 10, 520 + 7 * np.sin(t * 2), 1.75 * pop(q / .25))
+    if i == 0:
+        for j, (y, t1) in enumerate(((175, .0), (292, .75))):
+            if t >= t1: r.paste(fr, r.sprite(f'hook{j}', lambda: hook(j)), W / 2, y, .6 + .4 * pop((t - t1 + .05) / .25))
+        at = (at[0], max(at[1], 455))
+        if 'phone' in EP: z = np.sin(t * 60) * (np.sin(t * 5) > -.3); key = int(round(z * 2)); x, y, _ = g3.project(c, g3.ray(232, 1150, 38.)); r.paste(fr, r.sprite(('phone', key), lambda: phone().rotate(9 + key * 1.2, expand=True, resample=Image.BICUBIC)), x + 4 * z, y, .3 + .62 * pop(t / .3))
+    if age > .12 or not i: caption(fr, t, i, at)
+    t2 = say(LINES[-1], 1)
+    if i == len(LINES) - 1 and t > t2: q = t - t2; r.paste(fr, r.sprite('sub', subscribe), W / 2, 1650, pop(q / .3) * (1 - .08 * float(np.exp(-((q - .9) / .09) ** 2))))
+    return np.clip(fr, 0, 255).astype(np.uint8)
 def render(f):
+    if EP.get('stage'): return room_frame(f)
     t = f / FPS; i = line(t); l = LINES[i]; k = l['shot']
     if k.startswith('host'): fr, head = host(f, t, i); at = (head[0], max(head[1] - 80, 330)); side = False
     else: fr = cv2.imread(f'{DIR}/f3d/{f:04}.jpg').astype(np.float32); side = k.startswith('screen'); at = (560, 1235) if side else (345, 590)
