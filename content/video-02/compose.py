@@ -71,7 +71,7 @@ def bubble(words, n, host, tail, side):           # words already said change co
     runs(d, p + 42, m, [(a + (' ' if a and b else ''), on), (b, off)], f); return im
 def phone():                                     # incoming call beside the host
     w, h = 330, 640; im = Image.new('RGBA', (w + 40, h + 40)); d = ImageDraw.Draw(im); d.rounded_rectangle((8, 14, w + 32, h + 34), 62, fill=(0, 0, 0, 90)); d.rounded_rectangle((20, 14, w + 20, h + 14), 56, fill=(16, 18, 26, 255)); d.rounded_rectangle((34, 28, w + 6, h), 44, fill=(28, 44, 84, 255)); m = w / 2 + 20
-    d.ellipse((m - 68, 100, m + 68, 236), fill=(52, 226, 200, 255)); d.text((m, 168), EP['phone'][0], font=ImageFont.truetype(r.FONT, 84), fill=(16, 22, 42), anchor='mm'); d.text((m, 298), EP['phone'], font=r.fit(EP['phone'], 66, 270)[0], fill='white', anchor='mm'); d.text((m, 362), 'қоңырау…', font=ImageFont.truetype(r.FONT, 36), fill=(170, 186, 220), anchor='mm')
+    d.ellipse((m - 68, 100, m + 68, 236), fill=(52, 226, 200, 255)); d.text((m, 168), ('?' if ' ' in EP['phone'] else EP['phone'][0]), font=ImageFont.truetype(r.FONT, 84), fill=(16, 22, 42), anchor='mm'); d.text((m, 298), EP['phone'], font=r.fit(EP['phone'], 66, 270)[0], fill='white', anchor='mm'); d.text((m, 362), 'қоңырау…', font=ImageFont.truetype(r.FONT, 36), fill=(170, 186, 220), anchor='mm')
     for x, c in ((m - 72, (229, 72, 77)), (m + 72, (38, 190, 110))): d.ellipse((x - 48, 480, x + 48, 576), fill=c)
     return im
 def subscribe():
