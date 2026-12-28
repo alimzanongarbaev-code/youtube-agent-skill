@@ -24,6 +24,18 @@ r.opn, r.rnd = lips()
 def line(t): return max((i for i, l in enumerate(LINES) if t >= l['from']), default=0)
 def say(l, i): return l['says'][min(i, len(l['says']) - 1)]['start']
 SLIPS = {int(i): q for i, q in EP['slips'].items()}
+TILT_, CX_, CY_, SIDE_ = 11., 572, 838, 760        # the head crop, same numbers as in live.py
+CROP = cv2.getRotationMatrix2D((CX_, CY_), TILT_, 512 / SIDE_); CROP[:, 2] += 256 - CX_, 256 - CY_
+def acting(f):                                    # what the head does: turn, nod, look, brows, eyes, smile, lips
+    t = f / FPS; i = line(t); l = LINES[i]; age = t - l['from']; md = BEAT[i]; b = float(r.beat[f]); o = float(r.opn[f]); d = float(r.rnd[f]); n = lambda a, p=0.: float(np.sin(t * a + p) * .6 + np.sin(t * a * 1.73 + p * 2 + 1) * .4)
+    look = float(1 - ss(age, .45, .75)) if i else 0.; j = float(np.exp(-age * 2.2)); left = l['end'] - t; end = float(ss(-left, -.25, .1)); k = dict(yaw=-15 * look + 6 * n(1.1) + 6 * n(2.3, 1) * b, pitch=3 * n(1.4, 2) + 6 * b - 2, roll=4 * n(.9, 3) + 5 * n(1.9, 1) * b, gx=12 * look + 3 * n(.8), gy=0., brow=6 + 10 * b, smile=.15)
+    eye = .36
+    if md == 'shock': k['pitch'] -= 9 * j; k['brow'] = 14 + 10 * b; eye = .4 + .13 * j; k['smile'] = 0
+    if md == 'worried': k['brow'] = -16 - 8 * b; k['roll'] += 4; k['smile'] = 0
+    if md == 'curious': k['roll'] += 6; k['brow'] = 10 + 10 * b
+    if md == 'happy': k['smile'] = .45 + .35 * end; k['yaw'] *= .7
+    k.update(eye=eye * (1 - r.blink(t)), lip=.0 if o < .04 else .04 + .46 * min(o, 1.1), pucker=max(0, 1 - d) * 38 * min(1, o * 3), spread=max(0, d - 1) * 40 * min(1, o * 2)); return k
+BEAT = {}
 def plan():
     P = []
     for f in range(N):
@@ -38,7 +50,7 @@ def plan():
             first = not LINES[i - 1]['shot'].startswith('screen'); kind = k.split('-')[1]
             d.update(shot='screen', kind=kind, jump=first, on=(age - .5) if first else 1, k=t - {'guess': say(l, 0) + .5, 'book': l['start'] + .1, 'ask': say(l, 1), 'work': l['start'], 'try': l['start'], 'voice': l['start'], 'call': l['start'], 'lock': l['start']}[kind], second=t - say(l, 1) if len(l['says']) > 1 else -9., words=[t - b for q in l['says'] for _, b, _ in q['words']], push=float(ss(age, .3, 2)) if kind == 'book' else 1. if kind == 'ask' and age > 9 else 0.)
         P.append(d)
-    json.dump(P, open(f'{DIR}/plan.json', 'w')); cv2.imwrite(f'{DIR}/bg.jpg', cv2.GaussianBlur(np.clip(r.PLATE * 1.1, 0, 255).astype(np.uint8), (0, 0), 5)); print(N, 'frames,', sum(p is not None for p in P), 'in 3D')
+    BEAT.update(zip([i for i, l in enumerate(LINES) if l['who'] == 'H'], EP['beats'])); json.dump({f: acting(f) for f in range(N) if LINES[line(f / FPS)]['who'] == 'H'}, open(f'{DIR}/heads.json', 'w')); A = r.PA[..., None]; cv2.imwrite(f'{DIR}/green.png', np.clip(r.NOBOT * A + np.array([40, 200, 40.]) * (1 - A), 0, 255).astype(np.uint8)); json.dump(P, open(f'{DIR}/plan.json', 'w')); cv2.imwrite(f'{DIR}/bg.jpg', cv2.GaussianBlur(np.clip(r.PLATE * 1.1, 0, 255).astype(np.uint8), (0, 0), 5)); print(N, 'frames,', sum(p is not None for p in P), 'in 3D')
 # ---- text ---------------------------------------------------------------------
 def runs(d, x, y, parts, f, **k):
     for s, c in parts: d.text((x, y), s, font=f, fill=c, anchor='lm', **k); x += f.getlength(s)
@@ -74,11 +86,17 @@ def caption(fr, t, i, at, side=False):
     x = at[0] + wd / 2 if side else min(max(at[0], wd / 2 + 40), W - wd / 2 - 40); x = min(x, W - wd / 2 - 24); r.paste(fr, r.sprite((*ws, n, host, side, int(at[0] - x)), lambda: bubble(ws, n, host, at[0] - x, side)), x, at[1], .82 + .18 * pop((t - g[0][1] + .04) / .15))
 # ---- frames -------------------------------------------------------------------
 BEAT = dict(zip([i for i, l in enumerate(LINES) if l['who'] == 'H'], EP['beats']))
+CI = cv2.invertAffineTransform(CROP); EDGE = np.zeros((512, 512), np.float32); EDGE[14:-14, 14:-14] = 1; EDGE = cv2.warpAffine(cv2.GaussianBlur(EDGE, (21, 21), 0), CI, (W, H)); PA0 = r.PA.copy()
+def head(f):                                      # living head back into the picture; green gives its outline
+    p = f'{DIR}/head/{f:04}.jpg'; c = cv2.imread(p).astype(np.float32); g = c[..., 1] - np.maximum(c[..., 0], c[..., 2]); a = 1 - np.clip((g - 6) / 60, 0, 1); a = cv2.erode(a.astype(np.float32), np.ones((3, 3), np.uint8)); rim = cv2.dilate((g > 25).astype(np.uint8), np.ones((13, 13), np.uint8)) > 0; c[..., 1] = np.where(rim, np.minimum(c[..., 1], (c[..., 0] + c[..., 2]) / 2 + 2), c[..., 1])
+    c = c + (np.array([40, 26, 22.]) - c) * (1 - a[..., None]) * .8; c, a = [cv2.warpAffine(x, CI, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) for x in (c, a.astype(np.float32))]
+    b = cv2.GaussianBlur(c, (0, 0), 1.6); c = np.clip(c + .5 * (c - b), 0, 255); e = EDGE[..., None]; r.PA = PA0 * (1 - EDGE) + np.clip(a, 0, 1) * EDGE; return r.NOBOT * (1 - e) + c * e
 def host(f, t, i):
     l = LINES[i]; age = t - l['from']; md = BEAT[i]; o, b = r.opn[f], r.beat[f]; n = lambda a, p=0.: float(np.sin(t * a + p) * .6 + np.sin(t * a * 1.73 + p * 2 + 1) * .4); hit = float(np.exp(-age * 5) * np.sin(age * 16))
     brow = {'curious': 5, 'worried': 4, 'shock': 10, 'happy': 6}[md] + 5 * b; gaze = 5. if age < .55 or (md == 'curious' and age < 1.2) else 1.2 * n(.9)      # first a look at the mascot, then at us
-    src = r.face(r.NOBOT, min(1.15, o * 1.12), r.rnd[f], r.blink(t), brow, gaze); lift = {'curious': .7, 'worried': .3, 'shock': 1.2, 'happy': 1.}[md]
-    c, a = r.body(src, 2.2 * n(1.3) + 4.6 * n(2.7, 1) * b + (2.6 if gaze > 4 else 0) + 5 * hit * (md == 'shock'), 7 * n(.9, 2) + 5 * b, 5 * n(1.5) - 13 * b - 26 * max(0, hit), 4 * n(1.6, 1) - 20 * b * lift * (.6 + .4 * n(3.4)), -30 * b * lift * (.7 + .3 * n(2.9, 2)), 6 * np.sin(t * 1.9), 9 * n(.7) + 6 * n(2.2) * b)
+    live = os.path.exists(f'{DIR}/head/{f:04}.jpg'); src = head(f) if live else r.face(r.NOBOT, min(1.15, o * 1.12), r.rnd[f], r.blink(t), brow, gaze); q = .25 if live else 1.; lift = {'curious': .7, 'worried': .3, 'shock': 1.2, 'happy': 1.}[md]
+    hq = .2 if i == 0 and 'phone' in EP else 1.     # the hand with the phone stays quiet
+    c, a = r.body(src, q * (2.2 * n(1.3) + 4.6 * n(2.7, 1) * b + (2.6 if gaze > 4 else 0) + 5 * hit * (md == 'shock')), 7 * n(.9, 2) + 5 * b, 5 * n(1.5) - 13 * b - 26 * max(0, hit), hq * (4 * n(1.6, 1) - 20 * b * lift * (.6 + .4 * n(3.4))), -30 * hq * b * lift * (.7 + .3 * n(2.9, 2)), 6 * np.sin(t * 1.9), 9 * n(.7) + 6 * n(2.2) * b)
     dx = 5 * n(.4, 3); bg = cv2.warpAffine(r.PLATE, np.float32([[1.012, 0, -6.5 + dx], [0, 1.012, -11]]), (W, H), borderMode=cv2.BORDER_REPLICATE); a = a[..., None]; fr = (bg * (1 - a) + c * a).astype(np.float32); fr[1500:, 735:] = r.NOBOT[1500:, 735:]; fr[1660:] = r.NOBOT[1660:]
     wide = l['shot'] == 'host-wide'
     if wide:
