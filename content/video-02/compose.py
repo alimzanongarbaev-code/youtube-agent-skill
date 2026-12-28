@@ -128,7 +128,7 @@ def room(f, t, i):                                # the 3D room: far wall, host 
 def room_frame(f):
     t = f / FPS; i = line(t); l = LINES[i]; k = l['shot']; fr, c, a = room(f, t, i); fr *= VIG; age = t - l['from']
     if l['who'] == 'H': x, y, _ = g3.project(c, g3.ray(575, 585, 38.8)); at = (x, max(y - 95, 330))
-    else: at = (a['at'][0], 925)
+    else: at = (a['at'][0], 925 - 130 * a['z'])
     if k.startswith('screen') and age > .22:
         p = cv2.imread(f'{DIR}/f3d/{f:04}.jpg'); h, w = 580, 960; p = cv2.resize(p, (w, h), interpolation=cv2.INTER_AREA); m = np.zeros((h + 80, w + 80), np.float32); card = np.zeros((h + 80, w + 80, 4), np.float32)
         cv2.rectangle(m, (40 + 44, 40), (40 + w - 44, 40 + h), 1, -1); cv2.rectangle(m, (40, 40 + 44), (40 + w, 40 + h - 44), 1, -1); [cv2.circle(m, q, 44, 1, -1, cv2.LINE_AA) for q in ((84, 84), (w - 4, 84), (84, h - 4), (w - 4, h - 4))]

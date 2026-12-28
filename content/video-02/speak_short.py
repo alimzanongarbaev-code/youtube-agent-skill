@@ -1,6 +1,7 @@
 """Natural voices for one Short, plus the real time of every word for the lips.
-python speak_short.py <voice.onnx> <vosk kazakh model dir> <script.txt> <out dir> [recording.wav takes.txt]
+python speak_short.py <voice.onnx> <vosk kazakh model dir> <script.txt> <out dir> [recording.wav takes.txt [studio]]
 With a recording, takes.txt gives the seconds of each phrase in it; Claude's lines become a cartoon voice.
+studio: the recording is already clean (a synthetic narrator), so it keeps its own sound and pace.
 Script rows: shot|H or C|text."""
 import sys, json, re, wave, subprocess, numpy as np, vosk
 from difflib import SequenceMatcher
@@ -29,6 +30,7 @@ if len(sys.argv) > 6:
     REC, SR = sf.read(sys.argv[5]); TAKES = iter(open(sys.argv[6]).read().split())
     CAST = {'H': (0, 1.05, 'highpass=f=65,afftdn=nr=10:nf=-45,equalizer=f=125:t=q:w=1:g=3,equalizer=f=350:t=q:w=1:g=-1.5,equalizer=f=3200:t=q:w=1:g=1.5,acompressor=threshold=-22dB:ratio=3:attack=6:release=110,atempo=1.05'),
             'C': (0, 1.1, 'highpass=f=110,equalizer=f=2800:t=q:w=1:g=2,acompressor=threshold=-22dB:ratio=2.5:attack=6:release=100,atempo=1.1')}
+    if 'studio' in sys.argv[7:]: CAST = {'H': (0, 1, 'highpass=f=60,acompressor=threshold=-20dB:ratio=1.8:attack=8:release=120'), 'C': (0, 1.05, 'highpass=f=110,equalizer=f=2800:t=q:w=1:g=2,acompressor=threshold=-22dB:ratio=2.5:attack=6:release=100,atempo=1.05')}
     def cut(span):                                # joins the good parts, each edge moved to the quietest spot nearby
         o = []
         for a, b in (map(float, z.split('-')) for z in span.split('+')):

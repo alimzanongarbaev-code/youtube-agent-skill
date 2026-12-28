@@ -40,7 +40,7 @@ def hop(t, t0, T=.55, h=.55):
 def mascot(L, i, t, o, rd, beat, blink):          # pose of the Blender mascot
     l = L[i]; C = l['who'] == 'C'; z, q, spin = 0, 1, 0; J = []
     for j, m in enumerate(L):
-        if m['who'] == 'C': J += [(m['from'] + .3, .75 if j == 1 else .4)] + [(x['start'] + .05, .22) for x in m['says'][1:]]
+        if m['who'] == 'C': J += [(m['from'] + .3, .42 if j == 1 else .34)] + [(x['start'] + .05, .22) for x in m['says'][1:]]
     J.append((L[-1]['says'][-1]['start'] + .1, .5))
     for t0, h in J: a, b = hop(t, t0, h=h, T=.5 if h > .3 else .34); z += a; q *= b; spin += ss(t, t0, t0 + .8) * (h > .3)
     q *= 1 + .012 * np.sin(np.pi * t) + (.05 * beat if C else 0); n = np.sin(2 * np.pi * t / 2.5)
